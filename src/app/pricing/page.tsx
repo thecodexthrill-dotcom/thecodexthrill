@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { PricingHero } from "@/components/site/pricing-hero";
 import { Button } from "@/components/ui/button";
 import { getPageMetadata } from "@/lib/seo";
 
@@ -21,7 +21,7 @@ const engagements = [
 export default function PricingPage() {
   return (
     <>
-      <PageIntro eyebrow="Working together" title={<>Clear scope. <em>Thoughtful investment.</em></>} description="Every product challenge has a different shape. We start by understanding the work, then agree on a scope and commercial approach together." />
+      <PricingHero />
       <section className="section section-muted">
         <div className="container-shell pricing-grid">
           {engagements.map((item) => (

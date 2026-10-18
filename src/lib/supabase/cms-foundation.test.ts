@@ -196,4 +196,61 @@ test("CMS Hero Slide & Media Library direct upload provides bucket auto-creation
   assert.match(cmsManagerSource, /Upload Media File Directly/);
 });
 
+test("next.config.ts configures exact Supabase storage hostname in images.remotePatterns without wildcards", () => {
+  const nextConfigSource = readFileSync("next.config.ts", "utf8");
 
+  assert.match(nextConfigSource, /configuredSupabaseHost\s*=\s*"isgoypmebtoipfvtaflg\.supabase\.co"/);
+  assert.match(nextConfigSource, /protocol:\s*"https"/);
+  assert.match(nextConfigSource, /pathname:\s*"\/storage\/v1\/object\/public\/\*\*"/);
+  assert.match(nextConfigSource, /images:\s*\{\s*remotePatterns:\s*imageRemotePatterns,?\s*\}/);
+
+  // Must not allow blanket wildcards for hostnames
+  assert.doesNotMatch(nextConfigSource, /hostname:\s*"\*"/);
+  assert.doesNotMatch(nextConfigSource, /hostname:\s*"\*\.\*"/);
+});
+
+test("resolveSafeMediaUrl correctly classifies Supabase Storage URLs and falls back safely", async () => {
+  const { resolveSafeMediaUrl, APPROVED_SUPABASE_STORAGE_HOST, DEFAULT_CMS_BANNER_IMAGE } =
+    await import("../cms-media.ts");
+
+  assert.equal(APPROVED_SUPABASE_STORAGE_HOST, "isgoypmebtoipfvtaflg.supabase.co");
+  assert.equal(DEFAULT_CMS_BANNER_IMAGE, "/brand/thecodexthrill-banner.jpg");
+
+  // 1. Valid Supabase Storage image URL
+  const supabaseUrl =
+    "https://isgoypmebtoipfvtaflg.supabase.co/storage/v1/object/public/cms-media/1729000000-banner.jpg";
+  const supabaseResult = resolveSafeMediaUrl(supabaseUrl);
+  assert.equal(supabaseResult.isValid, true);
+  assert.equal(supabaseResult.isSupabaseStorage, true);
+  assert.equal(supabaseResult.isUnoptimized, false, "Configured Supabase images should be optimized");
+  assert.equal(supabaseResult.url, supabaseUrl);
+
+  // 2. Relative local path
+  const relativeResult = resolveSafeMediaUrl("/brand/hero-preview.png");
+  assert.equal(relativeResult.isValid, true);
+  assert.equal(relativeResult.isSupabaseStorage, false);
+  assert.equal(relativeResult.isUnoptimized, false);
+  assert.equal(relativeResult.url, "/brand/hero-preview.png");
+
+  // 3. Unconfigured third-party remote URL (must be marked unoptimized to prevent Next.js image crashes)
+  const thirdPartyUrl = "https://external-cdn.example.com/images/feature.png";
+  const thirdPartyResult = resolveSafeMediaUrl(thirdPartyUrl);
+  assert.equal(thirdPartyResult.isValid, true);
+  assert.equal(thirdPartyResult.isSupabaseStorage, false);
+  assert.equal(thirdPartyResult.isUnoptimized, true, "Unconfigured hosts must be marked unoptimized");
+  assert.equal(thirdPartyResult.url, thirdPartyUrl);
+
+  // 4. Invalid or empty URL falls back to default banner
+  const emptyResult = resolveSafeMediaUrl("");
+  assert.equal(emptyResult.isValid, false);
+  assert.equal(emptyResult.url, DEFAULT_CMS_BANNER_IMAGE);
+
+  const nullResult = resolveSafeMediaUrl(null);
+  assert.equal(nullResult.isValid, false);
+  assert.equal(nullResult.url, DEFAULT_CMS_BANNER_IMAGE);
+
+  // 5. Dangerous scheme (javascript:, data:) rejected and falls back safely
+  const jsResult = resolveSafeMediaUrl("javascript:alert(1)");
+  assert.equal(jsResult.isValid, false);
+  assert.equal(jsResult.url, DEFAULT_CMS_BANNER_IMAGE);
+});

@@ -11,8 +11,36 @@ const noStoreProtectedHeaders = [
   },
 ];
 
+const configuredSupabaseHost = "isgoypmebtoipfvtaflg.supabase.co";
+
+const imageRemotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
+  {
+    protocol: "https",
+    hostname: configuredSupabaseHost,
+    pathname: "/storage/v1/object/public/**",
+  },
+];
+
+if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  try {
+    const envUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    if (envUrl.hostname && envUrl.hostname !== configuredSupabaseHost) {
+      imageRemotePatterns.push({
+        protocol: "https",
+        hostname: envUrl.hostname,
+        pathname: "/storage/v1/object/public/**",
+      });
+    }
+  } catch {
+    // ignore invalid URL in env
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: imageRemotePatterns,
+  },
   async redirects() {
     return [
       {

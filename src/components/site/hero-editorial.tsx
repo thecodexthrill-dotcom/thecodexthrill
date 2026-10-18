@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldCheck, Cpu, Database } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ShieldCheck, Cpu, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeroBackgroundGrid } from "@/components/site/hero-background-grid";
+import { HeroEngineeringConsole } from "@/components/site/hero-engineering-console";
 import { HeroSlideshow } from "@/components/site/hero-slideshow";
+import { CmsMediaErrorBoundary } from "@/components/site/cms-media-error-boundary";
 import {
   defaultHeroSettings,
   defaultHeroSlides,
@@ -19,92 +22,104 @@ export function HeroEditorial({
   const currentSettings = settings || defaultHeroSettings;
   const currentSlides = slides && slides.length > 0 ? slides : defaultHeroSlides;
 
+  // Format title with intentional italic emphasis if applicable
+  const renderTitle = () => {
+    const titleText = currentSettings.title || "Software Engineering Built for What’s Next.";
+
+    if (titleText.includes("Built for What’s Next")) {
+      const parts = titleText.split("Built for What’s Next");
+      return (
+        <>
+          {parts[0]}
+          <br className="hero-title-break" />
+          <em>Built for What’s Next.</em>
+        </>
+      );
+    }
+
+    if (titleText.includes("Scale.")) {
+      const parts = titleText.split("Scale.");
+      return (
+        <>
+          {parts[0]}
+          <em>Scale.</em>
+        </>
+      );
+    }
+
+    return titleText;
+  };
+
   return (
-    <section className="hero-editorial-wrap">
-      <div className="container-shell">
-        <div className="hero-editorial-header">
-          <div className="hero-editorial-badge animate-hero-badge">
-            <span className="badge-dot" />
-            <span className="badge-text">{currentSettings.badgeText}</span>
-          </div>
+    <section aria-label="Introduction and Overview" className="hero-editorial-wrap">
+      {/* Lightweight, High-Precision Technical Grid Background */}
+      <HeroBackgroundGrid />
 
-          <h1 className="hero-editorial-title animate-hero-title">
-            {currentSettings.title.includes("Scale") ? (
-              <>
-                {currentSettings.title.replace("Scale.", "")}
-                <em>Scale.</em>
-              </>
-            ) : (
-              currentSettings.title
-            )}
-          </h1>
-
-          <p className="hero-editorial-lead animate-hero-lead">{currentSettings.lead}</p>
-
-          <div className="hero-editorial-actions animate-hero-cta">
-            <Button asChild size="default" className="hero-primary-btn">
-              <Link href={currentSettings.primaryCtaUrl}>
-                {currentSettings.primaryCtaLabel} <ArrowRight aria-hidden="true" size={16} />
-              </Link>
-            </Button>
-            <Button asChild variant="secondary" className="hero-secondary-btn">
-              <Link href={currentSettings.secondaryCtaUrl}>
-                {currentSettings.secondaryCtaLabel} <ArrowUpRight aria-hidden="true" size={16} />
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" className="hero-ghost-btn">
-              <Link href="/services">
-                Engineering Capabilities <ArrowRight aria-hidden="true" size={14} />
-              </Link>
-            </Button>
-          </div>
-        </div>
-
-        {/* Dynamic Multi-Image Slideshow */}
-        <HeroSlideshow slides={currentSlides} />
-
-        {/* Engineering Proof Metrics Strip */}
-        <div className="hero-proof-strip animate-hero-strip">
-          <div className="proof-strip-item">
-            <div className="proof-strip-icon">
-              <ShieldCheck aria-hidden="true" size={20} />
+      <div className="container-shell" style={{ position: "relative", zIndex: 1 }}>
+        {/* Two-Column Above-The-Fold Grid */}
+        <div className="hero-two-column-layout">
+          {/* Left Column: Value Proposition, Copy, CTAs, Trust Statement */}
+          <div className="hero-content-col">
+            <div className="hero-editorial-badge">
+              <span className="badge-dot" />
+              <span className="badge-text">
+                {currentSettings.badgeText || "Enterprise Software & Cloud Architecture"}
+              </span>
             </div>
-            <div className="proof-strip-text">
-              <strong>Zero-Trust RLS Architecture</strong>
-              <span>Row-Level Security on every tenant table with AAL2 MFA gates</span>
-            </div>
-          </div>
 
-          <div className="proof-strip-item">
-            <div className="proof-strip-icon">
-              <Cpu aria-hidden="true" size={20} />
+            <h1 className="hero-editorial-title">{renderTitle()}</h1>
+
+            <p className="hero-editorial-lead">
+              {currentSettings.lead ||
+                "We design, engineer and scale custom software, digital products, AI-powered solutions and cloud platforms that help businesses move forward with confidence."}
+            </p>
+
+            <div className="hero-editorial-actions">
+              <Button asChild size="default" className="hero-primary-btn">
+                <Link href={currentSettings.primaryCtaUrl || "/contact"}>
+                  {currentSettings.primaryCtaLabel || "Start a Project"}{" "}
+                  <ArrowRight aria-hidden="true" size={16} />
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" className="hero-secondary-btn">
+                <Link href={currentSettings.secondaryCtaUrl || "/portfolio"}>
+                  {currentSettings.secondaryCtaLabel || "Explore Our Work"}{" "}
+                  <ArrowUpRight aria-hidden="true" size={16} />
+                </Link>
+              </Button>
             </div>
-            <div className="proof-strip-text">
-              <strong>Sub-50ms Latency Budget</strong>
-              <span>Edge-rendered Next.js App Router with streaming and ISR</span>
+
+            {/* Architecture Understated Trust Highlights */}
+            <div className="hero-trust-pills">
+              <div className="trust-pill">
+                <ShieldCheck size={14} className="trust-pill-icon" />
+                <span>Zero-Trust RLS</span>
+              </div>
+              <div className="trust-pill">
+                <Cpu size={14} className="trust-pill-icon" />
+                <span>Sub-50ms Latency</span>
+              </div>
+              <div className="trust-pill">
+                <CheckCircle2 size={14} className="trust-pill-icon" />
+                <span>Strict TypeScript</span>
+              </div>
             </div>
           </div>
 
-          <div className="proof-strip-item">
-            <div className="proof-strip-icon">
-              <CheckCircle2 aria-hidden="true" size={20} />
-            </div>
-            <div className="proof-strip-text">
-              <strong>Deterministic Quality</strong>
-              <span>63+ automated end-to-end test suites, strict TypeScript, 0 lints</span>
-            </div>
-          </div>
-
-          <div className="proof-strip-item">
-            <div className="proof-strip-icon">
-              <Database aria-hidden="true" size={20} />
-            </div>
-            <div className="proof-strip-text">
-              <strong>Zero-Downtime Releases</strong>
-              <span>Reversible declarative schema migrations &amp; audit trails</span>
-            </div>
+          {/* Right Column: Interactive Product & Engineering Architecture Console */}
+          <div className="hero-visual-col">
+            <HeroEngineeringConsole />
           </div>
         </div>
+
+        {/* CMS Platform Showcase Slideshow (Preserves full CMS visual banner functionality) */}
+        {currentSlides.length > 0 && (
+          <CmsMediaErrorBoundary>
+            <div style={{ marginTop: "clamp(36px, 5vw, 60px)" }}>
+              <HeroSlideshow slides={currentSlides} />
+            </div>
+          </CmsMediaErrorBoundary>
+        )}
       </div>
     </section>
   );

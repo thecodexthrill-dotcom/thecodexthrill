@@ -763,6 +763,7 @@ export const getPublishedFaqs = unstable_cache(
 
 export const getPublishedArticles = unstable_cache(
   async (): Promise<PublicArticle[]> => {
+    let cmsList: PublicArticle[] = [];
     try {
       const supabase = getPublicSupabase();
       const { data, error } = await supabase
@@ -771,28 +772,30 @@ export const getPublishedArticles = unstable_cache(
         .eq("status", "published")
         .order("published_at", { ascending: false });
 
-      if (error || !data || data.length === 0) {
-        return [...articles];
+      if (!error && data && data.length > 0) {
+        cmsList = data.map((item) => {
+          const categoryName = (item.cms_categories as { name?: string } | null)?.name ?? "Engineering";
+          const paragraphs = item.content ? item.content.split("\n\n").filter(Boolean) : [item.excerpt];
+          return {
+            slug: item.slug,
+            title: item.title,
+            excerpt: item.excerpt,
+            category: categoryName,
+            readingTime: item.reading_time || "5 min read",
+            body: paragraphs,
+            seoTitle: item.seo_title ?? null,
+            seoDescription: item.seo_description ?? null,
+            publishedAt: item.published_at ?? null,
+          };
+        });
       }
-
-      return data.map((item) => {
-        const categoryName = (item.cms_categories as { name?: string } | null)?.name ?? "Engineering";
-        const paragraphs = item.content ? item.content.split("\n\n").filter(Boolean) : [item.excerpt];
-        return {
-          slug: item.slug,
-          title: item.title,
-          excerpt: item.excerpt,
-          category: categoryName,
-          readingTime: item.reading_time || "5 min read",
-          body: paragraphs,
-          seoTitle: item.seo_title ?? null,
-          seoDescription: item.seo_description ?? null,
-          publishedAt: item.published_at ?? null,
-        };
-      });
     } catch {
-      return [...articles];
+      // Fallback
     }
+
+    const cmsSlugs = new Set(cmsList.map((a) => a.slug));
+    const fallbackArticles = articles.filter((a) => !cmsSlugs.has(a.slug));
+    return [...cmsList, ...fallbackArticles];
   },
   ["cms-articles"],
   { tags: ["cms-public", "cms-posts"], revalidate: 3600 }
@@ -801,11 +804,13 @@ export const getPublishedArticles = unstable_cache(
 export async function getPublishedArticleBySlug(slug: string): Promise<PublicArticle | null> {
   const allArticles = await getPublishedArticles();
   const matched = allArticles.find((a) => a.slug === slug);
-  return matched || null;
+  if (matched) return matched;
+  return articles.find((a) => a.slug === slug) || null;
 }
 
 export const getPublishedCaseStudies = unstable_cache(
   async (): Promise<PortfolioProject[]> => {
+    let cmsList: PortfolioProject[] = [];
     try {
       const supabase = getPublicSupabase();
       const { data, error } = await supabase
@@ -814,30 +819,32 @@ export const getPublishedCaseStudies = unstable_cache(
         .eq("status", "published")
         .order("sort_order", { ascending: true });
 
-      if (error || !data || data.length === 0) {
-        return [...portfolioProjects];
+      if (!error && data && data.length > 0) {
+        cmsList = data.map((item) => ({
+          slug: item.slug,
+          title: item.title,
+          category: item.category,
+          industry: item.industry,
+          summary: item.summary,
+          description: item.challenge && item.solution ? `${item.challenge}\n\n${item.solution}` : item.summary,
+          client: item.client_name,
+          timeline: item.timeline || "12 weeks",
+          technologies: item.technologies || [],
+          deliverables: item.deliverables || [],
+          results: item.results || [],
+          challenge: item.challenge,
+          solution: item.solution,
+          coverImageUrl: item.cover_image_url,
+          featured: Boolean(item.featured),
+        }));
       }
-
-      return data.map((item) => ({
-        slug: item.slug,
-        title: item.title,
-        category: item.category,
-        industry: item.industry,
-        summary: item.summary,
-        description: item.challenge && item.solution ? `${item.challenge}\n\n${item.solution}` : item.summary,
-        client: item.client_name,
-        timeline: item.timeline || "12 weeks",
-        technologies: item.technologies || [],
-        deliverables: item.deliverables || [],
-        results: item.results || [],
-        challenge: item.challenge,
-        solution: item.solution,
-        coverImageUrl: item.cover_image_url,
-        featured: Boolean(item.featured),
-      }));
     } catch {
-      return [...portfolioProjects];
+      // Fallback
     }
+
+    const cmsSlugs = new Set(cmsList.map((p) => p.slug));
+    const fallbackProjects = portfolioProjects.filter((p) => !cmsSlugs.has(p.slug));
+    return [...cmsList, ...fallbackProjects];
   },
   ["cms-case-studies"],
   { tags: ["cms-public", "cms-case-studies"], revalidate: 3600 }
@@ -846,7 +853,8 @@ export const getPublishedCaseStudies = unstable_cache(
 export async function getPublishedCaseStudyBySlug(slug: string): Promise<PortfolioProject | null> {
   const allProjects = await getPublishedCaseStudies();
   const matched = allProjects.find((p) => p.slug === slug);
-  return matched || null;
+  if (matched) return matched;
+  return portfolioProjects.find((p) => p.slug === slug) || null;
 }
 
 export const getPublishedPages = unstable_cache(
@@ -871,31 +879,34 @@ export const getPublishedPages = unstable_cache(
   { tags: ["cms-public", "cms-pages"], revalidate: 3600 }
 );
 
-export const getPublishedPageBySlug = unstable_cache(
-  async (slug: string): Promise<PublicPage | null> => {
-    try {
-      const supabase = getPublicSupabase();
-      const { data, error } = await supabase
-        .from("cms_pages")
-        .select("slug, title, content, seo_title, seo_description, published_at")
-        .eq("slug", slug)
-        .eq("status", "published")
-        .maybeSingle();
+export async function getPublishedPageBySlug(slug: string): Promise<PublicPage | null> {
+  return unstable_cache(
+    async (): Promise<PublicPage | null> => {
+      try {
+        const supabase = getPublicSupabase();
+        const { data, error } = await supabase
+          .from("cms_pages")
+          .select("slug, title, content, seo_title, seo_description, published_at")
+          .eq("slug", slug)
+          .eq("status", "published")
+          .maybeSingle();
 
-      if (!error && data) {
-        return data as PublicPage;
+        if (!error && data) {
+          return data as PublicPage;
+        }
+      } catch {
+        // Fallback
       }
-    } catch {
-      // Fallback
-    }
-    return null;
-  },
-  ["cms-page-by-slug"],
-  { tags: ["cms-public", "cms-pages"], revalidate: 3600 }
-);
+      return null;
+    },
+    ["cms-page-by-slug", slug],
+    { tags: ["cms-public", "cms-pages"], revalidate: 3600 }
+  )();
+}
 
 export const getPublishedServices = unstable_cache(
   async (): Promise<PublicService[]> => {
+    let cmsList: PublicService[] = [];
     try {
       const supabase = getPublicSupabase();
       const { data, error } = await supabase
@@ -905,7 +916,7 @@ export const getPublishedServices = unstable_cache(
         .order("sort_order", { ascending: true });
 
       if (!error && data && data.length > 0) {
-        return data.map((item) => ({
+        cmsList = data.map((item) => ({
           slug: item.slug,
           title: item.title,
           short: item.short_description,
@@ -920,12 +931,21 @@ export const getPublishedServices = unstable_cache(
       // Fallback
     }
 
-    return services.map((s) => ({
-      slug: s.slug,
-      title: s.title,
-      short: s.short,
-      description: s.description,
-    }));
+    const cmsSlugs = new Set(cmsList.map((s) => s.slug));
+    const fallbackServices = services
+      .filter((s) => !cmsSlugs.has(s.slug))
+      .map((s) => ({
+        slug: s.slug,
+        title: s.title,
+        short: s.short,
+        description: s.description,
+        iconName: "Code2",
+        features: [],
+        ctaLabel: "Start a Project",
+        ctaUrl: "/contact",
+      }));
+
+    return [...cmsList, ...fallbackServices];
   },
   ["cms-services"],
   { tags: ["cms-public", "cms-services"], revalidate: 3600 }
@@ -934,5 +954,19 @@ export const getPublishedServices = unstable_cache(
 export async function getPublishedServiceBySlug(slug: string): Promise<PublicService | null> {
   const allServices = await getPublishedServices();
   const matched = allServices.find((s) => s.slug === slug);
-  return matched || null;
+  if (matched) return matched;
+  const staticMatch = services.find((s) => s.slug === slug);
+  if (staticMatch) {
+    return {
+      slug: staticMatch.slug,
+      title: staticMatch.title,
+      short: staticMatch.short,
+      description: staticMatch.description,
+      iconName: "Code2",
+      features: [],
+      ctaLabel: "Start a Project",
+      ctaUrl: "/contact",
+    };
+  }
+  return null;
 }

@@ -180,8 +180,8 @@ export function ServiceWorkerRegistration() {
       role="status"
       style={{
         position: "fixed",
-        right: "16px",
-        bottom: "16px",
+        right: "calc(16px + var(--safe-right, 0px))",
+        bottom: "calc(16px + var(--safe-bottom, 0px))",
         zIndex: 90,
         display: "grid",
         gap: "8px",
@@ -200,7 +200,7 @@ export function ServiceWorkerRegistration() {
             border: "1px solid var(--line-strong)",
             background: "var(--surface-raised)",
             color: "var(--foreground)",
-            boxShadow: "0 16px 40px rgba(0, 0, 0, 0.35)",
+            boxShadow: "var(--card-shadow)",
             fontSize: "13px",
             lineHeight: 1.45,
           }}
@@ -209,7 +209,7 @@ export function ServiceWorkerRegistration() {
             <strong style={{ color: "var(--gold-ink)", display: "block" }}>
               Offline mode — Network unavailable
             </strong>
-            <span style={{ color: "var(--muted)" }}>
+            <span style={{ color: "var(--text-muted)" }}>
               Private workspace data is never cached offline. Changes require an active connection.
             </span>
           </div>
@@ -228,7 +228,7 @@ export function ServiceWorkerRegistration() {
             border: "1px solid var(--gold)",
             background: "var(--surface-raised)",
             color: "var(--foreground)",
-            boxShadow: "0 16px 40px rgba(0, 0, 0, 0.35)",
+            boxShadow: "var(--card-shadow)",
             fontSize: "13px",
           }}
         >

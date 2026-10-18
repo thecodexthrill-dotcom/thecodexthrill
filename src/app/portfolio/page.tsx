@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PortfolioShowcase } from "@/components/site/portfolio-showcase";
-import { PageIntro } from "@/components/site/page-intro";
+import { PortfolioHero } from "@/components/site/portfolio-hero";
 import { getPublishedCaseStudies } from "@/lib/cms-public";
 import { getPageMetadata } from "@/lib/seo";
 
@@ -15,11 +15,7 @@ export default async function PortfolioPage() {
 
   return (
     <>
-      <PageIntro
-        description="A closer look at the products, platforms, and software experiences we help bring to life."
-        eyebrow="Selected work"
-        title={<>Ideas, made <em>real.</em></>}
-      />
+      <PortfolioHero />
       <section className="content-section container-shell">
         <PortfolioShowcase initialProjects={projects} />
       </section>

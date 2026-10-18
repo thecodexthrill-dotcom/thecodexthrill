@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { ContactHero } from "@/components/site/contact-hero";
 import { ContactForm } from "@/components/site/contact-form";
 import { getPageMetadata } from "@/lib/seo";
 
@@ -22,11 +22,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
   return (
     <>
-      <PageIntro
-        description="A useful first conversation starts with what you’re trying to make possible. Share the challenge, the ambition, or the question you’re working through."
-        eyebrow="Get in touch"
-        title={<>Let’s talk about what’s <em>next.</em></>}
-      />
+      <ContactHero />
       <section className="section container-shell">
         <ContactForm
           initialService={params.service}

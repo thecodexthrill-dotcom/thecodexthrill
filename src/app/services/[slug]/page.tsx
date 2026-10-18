@@ -13,10 +13,10 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { ServiceDetailHero } from "@/components/site/service-detail-hero";
 import { Button } from "@/components/ui/button";
 import { services } from "@/lib/public-content";
-import { getPublishedServiceBySlug } from "@/lib/cms-public";
+import { getPublishedServices, getPublishedServiceBySlug } from "@/lib/cms-public";
 import {
   getPageMetadata,
   getServiceStructuredData,
@@ -34,8 +34,13 @@ const iconMap: Record<string, React.ComponentType<{ "aria-hidden"?: boolean | "t
   Workflow,
 };
 
-export function generateStaticParams() {
-  return services.map(({ slug }) => ({ slug }));
+export async function generateStaticParams() {
+  try {
+    const allServices = await getPublishedServices();
+    return allServices.map(({ slug }) => ({ slug }));
+  } catch {
+    return services.map(({ slug }) => ({ slug }));
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -81,10 +86,12 @@ export default async function ServiceDetailPage({ params }: Props) {
           __html: JSON.stringify([breadcrumbSchema, serviceSchema]).replace(/</g, "\\u003c"),
         }}
       />
-      <PageIntro
-        eyebrow="Our capabilities"
-        title={<>{service.title} <em>with purpose.</em></>}
+      <ServiceDetailHero
+        title={service.title}
         description={service.description}
+        slug={service.slug}
+        iconName={service.iconName}
+        featuresCount={features.length}
       />
       <section className="section section-muted">
         <div className="container-shell service-detail-grid">

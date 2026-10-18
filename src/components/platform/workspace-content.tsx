@@ -85,6 +85,16 @@ import {
   loadSuperAdminUserDirectory,
   type PlatformInvitationRpcRow,
 } from "@/lib/supabase/user-management-service";
+import {
+  ExecutiveCommandCenter,
+  type ExecutiveLead,
+  type ExecutiveOrg,
+  type ExecutiveProject,
+  type ExecutiveTask,
+  type ExecutiveInvoice,
+  type ExecutiveTicket,
+  type ExecutiveAuditEvent,
+} from "@/components/platform/executive-command-center";
 
 const sections: Record<string, { title: string; description: string; status: string }> = {
   overview: { title: "Workspace overview", description: "Your workspace entry point and available modules.", status: "Core identity and access foundation" },
@@ -1745,21 +1755,78 @@ export async function WorkspaceContent({
 }
 
 async function Dashboard({ roles }: { roles: string[] }) {
-  const canReadLeads = roles.some((role) => role === "super_admin" || role === "platform_admin");
+  const isSuperOrPlatformAdmin = roles.some(
+    (role) => role === "super_admin" || role === "platform_admin",
+  );
+  const isSupportStaff = roles.includes("support_staff");
+  const isDeveloper = roles.includes("developer");
+
   const supabase = await createClient();
-  const [leads, organizations] = await Promise.all([
-    canReadLeads ? supabase.from("platform_sales_leads").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null }),
-    canReadLeads ? supabase.from("organizations").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null }),
+
+  const [
+    leadsRes,
+    orgsRes,
+    projectsRes,
+    tasksRes,
+    invoicesRes,
+    ticketsRes,
+    auditEventsRes,
+  ] = await Promise.all([
+    isSuperOrPlatformAdmin
+      ? supabase
+          .from("platform_sales_leads")
+          .select("id, status, capability_needed, created_at")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin
+      ? supabase
+          .from("organizations")
+          .select("id, name, status, created_at")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin || isDeveloper
+      ? supabase
+          .from("tenant_projects")
+          .select("id, name, status, progress_pct, target_date, created_at")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin
+      ? supabase
+          .from("tenant_tasks")
+          .select("id, status, priority, due_date")
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin
+      ? supabase
+          .from("tenant_invoices")
+          .select("id, invoice_number, amount_cents, status, due_date")
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin || isSupportStaff
+      ? supabase
+          .from("support_tickets")
+          .select("id, subject, priority, status, created_at")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    isSuperOrPlatformAdmin
+      ? supabase
+          .from("audit_events")
+          .select("id, action, entity_type, created_at")
+          .order("created_at", { ascending: false })
+          .limit(6)
+      : Promise.resolve({ data: [] }),
   ]);
-  if (leads.error || organizations.error) return <ConnectionError title="Dashboard counts are unavailable" description="One or more count queries failed under the current account's database permissions." />;
-  return <section className="workspace-content"><p className="eyebrow">DATABASE COUNTS · LIVE</p><h2>Workspace overview</h2><p>Counts reflect rows this signed-in role can read under database RLS.</p>
-    <div className="workspace-shortcuts">
-      {canReadLeads && <Link className="module-stat" href="/admin/leads"><span>Platform leads</span><strong>{leads.count ?? 0}</strong></Link>}
-      {canReadLeads && <Link className="module-stat" href="/admin/clients"><span>Organizations</span><strong>{organizations.count ?? 0}</strong></Link>}
-      {!canReadLeads && <p className="module-empty">No live dashboard counts are available for this role yet.</p>}
-    </div>
-    {canReadLeads && <nav className="workspace-shortcuts"><Link className="button button-secondary" href="/admin/leads">Open leads</Link><Link className="button button-secondary" href="/admin/clients">Open organizations</Link></nav>}
-  </section>;
+
+  return (
+    <ExecutiveCommandCenter
+      roles={roles}
+      leads={(leadsRes.data ?? []) as ExecutiveLead[]}
+      organizations={(orgsRes.data ?? []) as ExecutiveOrg[]}
+      projects={(projectsRes.data ?? []) as ExecutiveProject[]}
+      tasks={(tasksRes.data ?? []) as ExecutiveTask[]}
+      invoices={(invoicesRes.data ?? []) as ExecutiveInvoice[]}
+      tickets={(ticketsRes.data ?? []) as ExecutiveTicket[]}
+      auditEvents={(auditEventsRes.data ?? []) as ExecutiveAuditEvent[]}
+    />
+  );
 }
 
 function Notice({ state }: { state: string }) {

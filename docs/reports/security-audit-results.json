@@ -1,0 +1,47 @@
+{
+  "clientIssues": [],
+  "bundleIssues": [],
+  "redirectResults": [
+    {
+      "url": "http://localhost:3005/login?next=https://malicious-attacker.com",
+      "location": null,
+      "safe": true
+    },
+    {
+      "url": "http://localhost:3005/login?next=//malicious-attacker.com",
+      "location": null,
+      "safe": true
+    },
+    {
+      "url": "http://localhost:3005/login?next=javascript:alert(1)",
+      "location": null,
+      "safe": true
+    }
+  ],
+  "apiResults": [
+    {
+      "endpoint": "http://localhost:3005/api/bootstrap/initial",
+      "method": "POST",
+      "status": 401,
+      "pass": true
+    },
+    {
+      "endpoint": "http://localhost:3005/api/bootstrap/owner-transfer",
+      "method": "POST",
+      "status": 503,
+      "pass": true
+    },
+    {
+      "endpoint": "http://localhost:3005/api/automation/run",
+      "method": "POST",
+      "status": 503,
+      "pass": true
+    },
+    {
+      "endpoint": "http://localhost:3005/api/admin/analytics/export",
+      "method": "GET",
+      "status": 401,
+      "pass": true
+    }
+  ]
+}

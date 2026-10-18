@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, KeyRound, Lock, ShieldCheck, UserCheck } from "lucide-react";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { SecurityHero } from "@/components/site/security-hero";
 import { getPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = getPageMetadata(
@@ -41,13 +41,9 @@ const securityPillars = [
 export default function SecurityPage() {
   return (
     <>
-      <PageIntro
-        eyebrow="Security & Governance"
-        title={<>Engineered for <em>Zero Trust.</em></>}
-        description="Security is not a feature layered on top; it is the foundational constraint of our database schema, authentication lifecycle, and delivery infrastructure."
-      />
+      <SecurityHero />
 
-      <section aria-label="Security architecture pillars" className="section container-shell">
+      <section id="security-details" aria-label="Security architecture pillars" className="section container-shell">
         <div className="value-grid">
           {securityPillars.map((pillar) => {
             const Icon = pillar.icon;

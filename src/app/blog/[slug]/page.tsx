@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { ArticleHero } from "@/components/site/article-hero";
 import { articles } from "@/lib/public-content";
-import { getPublishedArticleBySlug } from "@/lib/cms-public";
+import { getPublishedArticles, getPublishedArticleBySlug } from "@/lib/cms-public";
 import {
   getPageMetadata,
   getArticleStructuredData,
@@ -14,8 +14,13 @@ import {
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return articles.map(({ slug }) => ({ slug }));
+export async function generateStaticParams() {
+  try {
+    const allArticles = await getPublishedArticles();
+    return allArticles.map(({ slug }) => ({ slug }));
+  } catch {
+    return articles.map(({ slug }) => ({ slug }));
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -56,7 +61,13 @@ export default async function ArticlePage({ params }: Props) {
           __html: JSON.stringify([breadcrumbSchema, articleSchema]).replace(/</g, "\\u003c"),
         }}
       />
-      <PageIntro eyebrow={article.category} title={<>{article.title}</>} description={`${article.excerpt} · ${article.readingTime}`} />
+      <ArticleHero
+        title={article.title}
+        category={article.category}
+        excerpt={article.excerpt}
+        readingTime={article.readingTime}
+        publishedAt={article.publishedAt ?? undefined}
+      />
       <article className="section section-muted">
         <div className="article-body container-shell">
           {article.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}

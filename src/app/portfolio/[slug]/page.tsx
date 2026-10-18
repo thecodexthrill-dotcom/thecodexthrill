@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { PublicPortfolioDetail } from "@/components/site/public-portfolio-detail";
 import { getPublishedCaseStudies, getPublishedCaseStudyBySlug } from "@/lib/cms-public";
+import { portfolioProjects } from "@/lib/public-content";
 import {
   getPageMetadata,
   getCaseStudyStructuredData,
@@ -8,10 +10,16 @@ import {
 } from "@/lib/seo";
 
 export async function generateStaticParams() {
-  const projects = await getPublishedCaseStudies();
-  return projects.map((project) => ({
-    slug: project.slug,
-  }));
+  try {
+    const projects = await getPublishedCaseStudies();
+    return projects.map((project) => ({
+      slug: project.slug,
+    }));
+  } catch {
+    return portfolioProjects.map((project) => ({
+      slug: project.slug,
+    }));
+  }
 }
 
 export async function generateMetadata({
@@ -22,18 +30,18 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = await getPublishedCaseStudyBySlug(slug);
 
-  if (project) {
-    return getPageMetadata(
-      `${project.title} — Case Study`,
-      project.summary,
-      `/portfolio/${project.slug}`,
-    );
+  if (!project) {
+    return {
+      title: "Not found",
+      robots: { index: false, follow: false },
+    };
   }
 
-  return {
-    title: "Project preview",
-    robots: { index: false, follow: false },
-  };
+  return getPageMetadata(
+    `${project.title} — Case Study`,
+    project.summary,
+    `/portfolio/${project.slug}`,
+  );
 }
 
 export default async function PortfolioDetailPage({
@@ -43,6 +51,10 @@ export default async function PortfolioDetailPage({
 }) {
   const { slug } = await params;
   const project = await getPublishedCaseStudyBySlug(slug);
+
+  if (!project) {
+    notFound();
+  }
 
   const breadcrumbSchema = getBreadcrumbStructuredData([
     { name: "Home", path: "/" },

@@ -11,7 +11,7 @@ import {
   Workflow,
 } from "lucide-react";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { ServicesHero } from "@/components/site/services-hero";
 import { Button } from "@/components/ui/button";
 import { getPageMetadata } from "@/lib/seo";
 import { getPublishedServices } from "@/lib/cms-public";
@@ -93,15 +93,7 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <PageIntro
-        description="We architect, build, and scale mission-critical software systems. Every capability is delivered with zero-trust security, strict type contracts, and verifiable operational metrics."
-        eyebrow="Capabilities"
-        title={
-          <>
-            Engineering Capabilities Built to <em>Endure.</em>
-          </>
-        }
-      />
+      <ServicesHero />
 
       <section aria-label="Our engineering services" className="section-editorial">
         <div className="container-shell">

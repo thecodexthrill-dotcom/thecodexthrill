@@ -6,6 +6,12 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play, Terminal } from "lucide-react";
 import type { PublicHeroSlide } from "@/lib/cms-public";
 
+import { CmsMediaErrorBoundary } from "@/components/site/cms-media-error-boundary";
+import {
+  resolveSafeMediaUrl,
+  DEFAULT_CMS_BANNER_IMAGE,
+} from "@/lib/cms-media";
+
 function subscribeReducedMotion(callback: () => void) {
   if (typeof window === "undefined" || !window.matchMedia) return () => {};
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,6 +33,7 @@ export function HeroSlideshow({ slides }: { slides: PublicHeroSlide[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  const [failedSlideKeys, setFailedSlideKeys] = useState<Record<string, boolean>>({});
   const prefersReducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -100,40 +107,69 @@ export function HeroSlideshow({ slides }: { slides: PublicHeroSlide[] }) {
         {/* Render stacked slides for crossfade */}
         {activeSlides.map((slide, idx) => {
           const isActive = idx === currentIndex;
+          const slideKey = slide.id || String(idx);
+          const rawUrl = slide.imageUrl || "";
           const isVideo =
-            slide.imageUrl.endsWith(".mp4") ||
-            slide.imageUrl.endsWith(".webm") ||
-            slide.imageUrl.includes("video/");
+            rawUrl.endsWith(".mp4") ||
+            rawUrl.endsWith(".webm") ||
+            rawUrl.includes("video/");
+
+          const hasFailed = !!failedSlideKeys[slideKey];
+          const resolved = hasFailed
+            ? { url: DEFAULT_CMS_BANNER_IMAGE, isUnoptimized: false }
+            : resolveSafeMediaUrl(rawUrl);
 
           return (
             <div
               className={`hero-slide-pane ${isActive ? "slide-active" : "slide-hidden"}`}
-              key={slide.id || idx}
+              key={slideKey}
               aria-hidden={!isActive}
             >
-              {isVideo ? (
-                <video
-                  src={slide.imageUrl}
-                  autoPlay={!prefersReducedMotion}
-                  muted
-                  loop
-                  playsInline
-                  aria-label={slide.altText || slide.title}
-                  className="hero-banner-img"
-                  style={{ objectFit: "cover", width: "100%", height: "100%" }}
-                />
-              ) : (
-                <Image
-                  src={slide.imageUrl}
-                  alt={slide.altText || slide.title}
-                  width={1400}
-                  height={700}
-                  priority={idx === 0}
-                  loading={idx === 0 ? "eager" : "lazy"}
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 95vw, 1200px"
-                  className="hero-banner-img"
-                />
-              )}
+              <CmsMediaErrorBoundary
+                fallback={
+                  <Image
+                    src={DEFAULT_CMS_BANNER_IMAGE}
+                    alt={slide.altText || slide.title || "TheCodexThrill Platform Banner"}
+                    width={1400}
+                    height={700}
+                    priority={idx === 0}
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 95vw, 1200px"
+                    className="hero-banner-img"
+                  />
+                }
+              >
+                {isVideo ? (
+                  <video
+                    src={resolved.url}
+                    autoPlay={!prefersReducedMotion}
+                    muted
+                    loop
+                    playsInline
+                    aria-label={slide.altText || slide.title}
+                    className="hero-banner-img"
+                    style={{ objectFit: "cover", width: "100%", height: "100%" }}
+                    onError={() =>
+                      setFailedSlideKeys((prev) => ({ ...prev, [slideKey]: true }))
+                    }
+                  />
+                ) : (
+                  <Image
+                    src={resolved.url}
+                    alt={slide.altText || slide.title}
+                    width={1400}
+                    height={700}
+                    priority={idx === 0}
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    unoptimized={resolved.isUnoptimized}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 95vw, 1200px"
+                    className="hero-banner-img"
+                    onError={() =>
+                      setFailedSlideKeys((prev) => ({ ...prev, [slideKey]: true }))
+                    }
+                  />
+                )}
+              </CmsMediaErrorBoundary>
             </div>
           );
         })}

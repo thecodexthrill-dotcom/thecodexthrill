@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Terminal, Cpu, Lock } from "lucide-react";
 
-import { PageIntro } from "@/components/site/page-intro";
+import { AboutHero } from "@/components/site/about-hero";
 import { Button } from "@/components/ui/button";
 import { getPageMetadata } from "@/lib/seo";
 import { getPublishedPageBySlug } from "@/lib/cms-public";
@@ -84,23 +84,7 @@ export default async function AboutPage() {
 
   return (
     <>
-      <PageIntro
-        description={
-          cmsPage?.content
-            ? cmsPage.content.split("\n\n")[0]
-            : "TheCodexThrill brings senior product architecture and software engineering together to build high-performance digital products that withstand enterprise scale."
-        }
-        eyebrow="About us"
-        title={
-          cmsPage?.title ? (
-            <>{cmsPage.title}</>
-          ) : (
-            <>
-              Engineering Software Designed for <em>Decades.</em>
-            </>
-          )
-        }
-      />
+      <AboutHero />
 
       {/* Point of View & CMS Content */}
       <section className="section section-muted">

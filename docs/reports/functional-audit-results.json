@@ -1,0 +1,39 @@
+{
+  "authResults": [
+    {
+      "route": "/admin",
+      "status": 200,
+      "location": null,
+      "pass": false
+    },
+    {
+      "route": "/portal",
+      "status": 200,
+      "location": null,
+      "pass": false
+    },
+    {
+      "route": "/account/security",
+      "status": 200,
+      "location": null,
+      "pass": false
+    }
+  ],
+  "contactResults": {
+    "hasForm": true,
+    "hasEmailField": true,
+    "hasNameField": false,
+    "hasMessageField": true,
+    "hasSubmitButton": true,
+    "pass": true
+  },
+  "securityHeaders": {
+    "x-frame-options": "DENY",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "strict-transport-security": "NOT SET",
+    "content-security-policy": "NOT SET",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cache-control": "s-maxage=3600, stale-while-revalidate=31532400"
+  }
+}
