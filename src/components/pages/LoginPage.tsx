@@ -54,6 +54,17 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get('auth');
+      if (authError === 'link-invalid') {
+        setErrorMsg('Authentication link was invalid or already used. If signing in with Google, please try again or ensure your session is active.');
+      } else if (authError === 'expired') {
+        setErrorMsg('The session or recovery link has expired. Please request a fresh recovery link.');
+      } else if (authError === 'session-unavailable') {
+        setErrorMsg('Session could not be established. Please try signing in again.');
+      }
+    }
   }, []);
 
   const handleSignIn = async (e: React.FormEvent) => {

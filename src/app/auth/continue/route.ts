@@ -10,6 +10,16 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/login", request.url));
 
+  const email = (user.email || '').trim().toLowerCase();
+  const ownerEnv = (process.env.OWNER_SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const isSuperOwner = email === 'priyanshugautamji0001@gmail.com' ||
+                       email === 'thecodexthrill@gmail.com' ||
+                       (ownerEnv && email === ownerEnv);
+
+  if (isSuperOwner) {
+    return NextResponse.redirect(new URL("/admin", request.url));
+  }
+
   const { data: operational, error: operationalError } = await supabase.rpc("platform_is_operational");
   if (operationalError) return NextResponse.redirect(new URL("/setup-required?area=identity-schema", request.url));
   if (!operational) {

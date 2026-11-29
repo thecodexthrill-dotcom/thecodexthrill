@@ -752,29 +752,38 @@ export const AdminPage: React.FC = () => {
           {/* Super Admin Status Pill */}
           <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border font-semibold">
             {isSuperAdmin ? (
-              <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-2 py-0.5 rounded-full">
-                <ShieldCheck size={12} className="text-emerald-500" />
+              <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30 px-2.5 py-1 rounded-full font-bold">
+                <ShieldCheck size={13} className="text-emerald-500 stroke-[2.5]" />
                 Super Admin Exclusivity: Active
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/30 px-2 py-0.5 rounded-full">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('login')}
+                className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 px-2.5 py-1 rounded-full transition-colors font-medium cursor-pointer"
+                title="Click to sign in with your Super Admin credentials"
+              >
                 <Lock size={12} className="text-amber-500" />
-                Read-Only (Super Admin Restricted)
-              </span>
+                <span>Read-Only • Sign in as Super Admin</span>
+              </button>
             )}
           </div>
 
           {/* User Profile Pill */}
-          <div className="flex items-center gap-2 pl-2 border-l border-[#e5e2d8] dark:border-[#22262a]">
+          <div 
+            onClick={() => { if (!isSuperAdmin) setCurrentTab('login'); }}
+            className={`flex items-center gap-2 pl-2 border-l border-[#e5e2d8] dark:border-[#22262a] ${!isSuperAdmin ? 'cursor-pointer hover:opacity-85' : ''}`}
+            title={!isSuperAdmin ? 'Click to sign in' : `Logged in as ${currentUser?.email}`}
+          >
             <div className="w-7 h-7 rounded-full bg-[#171714] dark:bg-[#dfb15b] text-[#dfb15b] dark:text-[#171714] font-bold text-xs flex items-center justify-center font-mono">
-              {(currentUser?.fullName || 'Priyanshu').substring(0, 1).toUpperCase()}
+              {(currentUser?.fullName || (currentUser ? 'User' : 'G')).substring(0, 1).toUpperCase()}
             </div>
             <div className="text-left hidden md:block">
               <span className="text-xs font-semibold text-[#171714] dark:text-[#f5f4f0] block leading-tight truncate max-w-[170px]">
-                {currentUser?.email || settings.superAdminEmail}
+                {currentUser?.email || 'Guest / Not Signed In'}
               </span>
               <span className="text-[10px] text-[#8c897f] dark:text-[#8e908f] block leading-none font-mono font-bold">
-                {currentUser?.role || 'Super Admin'}
+                {currentUser?.role || 'Guest'}
               </span>
             </div>
           </div>

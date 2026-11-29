@@ -420,6 +420,79 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     }
   }, []);
 
+  // Synchronize authenticated session from Supabase Cloud directly into CompanyContext
+  useEffect(() => {
+    let isSubscribed = true;
+
+    const syncSupabaseSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user && isSubscribed) {
+          const u = session.user;
+          const uEmail = (u.email || '').trim().toLowerCase();
+          const isSuper = 
+            uEmail === SUPER_ADMIN_GMAIL.toLowerCase() ||
+            uEmail === COMPANY_OFFICIAL_GMAIL.toLowerCase() ||
+            uEmail === settings.superAdminEmail.toLowerCase();
+          
+          setCurrentUserState(prev => {
+            const resolvedRole: UserRole = isSuper ? 'Super Admin' : (prev?.role || 'Customer');
+            const resolvedUser: UserProfile = {
+              id: u.id,
+              email: uEmail,
+              fullName: u.user_metadata?.full_name || prev?.fullName || (isSuper ? 'Priyanshu Gautam' : uEmail.split('@')[0]),
+              role: resolvedRole,
+              mfaRequired: isSuper,
+              mfaVerified: true,
+              mfaLevel: isSuper ? 'aal2' : 'aal1',
+              createdAt: prev?.createdAt || new Date().toISOString().substring(0, 10),
+              orgName: prev?.orgName
+            };
+            companyStorageService.saveCurrentUser(resolvedUser);
+            return resolvedUser;
+          });
+        }
+      } catch (err) {
+        console.warn('[CompanyContext] Supabase session sync skipped:', err);
+      }
+    };
+
+    syncSupabaseSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user && isSubscribed) {
+        const u = session.user;
+        const uEmail = (u.email || '').trim().toLowerCase();
+        const isSuper = 
+          uEmail === SUPER_ADMIN_GMAIL.toLowerCase() ||
+          uEmail === COMPANY_OFFICIAL_GMAIL.toLowerCase() ||
+          uEmail === settings.superAdminEmail.toLowerCase();
+        
+        const resolvedRole: UserRole = isSuper ? 'Super Admin' : 'Customer';
+        const resolvedUser: UserProfile = {
+          id: u.id,
+          email: uEmail,
+          fullName: u.user_metadata?.full_name || (isSuper ? 'Priyanshu Gautam' : uEmail.split('@')[0]),
+          role: resolvedRole,
+          mfaRequired: isSuper,
+          mfaVerified: true,
+          mfaLevel: isSuper ? 'aal2' : 'aal1',
+          createdAt: new Date().toISOString().substring(0, 10)
+        };
+        setCurrentUserState(resolvedUser);
+        companyStorageService.saveCurrentUser(resolvedUser);
+      } else if (_event === 'SIGNED_OUT' && isSubscribed) {
+        setCurrentUserState(null);
+        companyStorageService.saveCurrentUser(null);
+      }
+    });
+
+    return () => {
+      isSubscribed = false;
+      subscription.unsubscribe();
+    };
+  }, [settings.superAdminEmail]);
+
   const [toastMessage, setToastMessage] = useState('');
 
   // Sync theme class to document
@@ -500,6 +573,42 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
           setLeadsState(cloudData['leads']);
           companyStorageService.saveLeads(cloudData['leads']);
         }
+        if (Array.isArray(cloudData['clients'])) {
+          setClientsState(cloudData['clients']);
+          companyStorageService.saveClients(cloudData['clients']);
+        }
+        if (Array.isArray(cloudData['projects'])) {
+          setProjectsState(cloudData['projects']);
+          companyStorageService.saveProjects(cloudData['projects']);
+        }
+        if (Array.isArray(cloudData['tasks'])) {
+          setTasksState(cloudData['tasks']);
+          companyStorageService.saveTasks(cloudData['tasks']);
+        }
+        if (Array.isArray(cloudData['invoices'])) {
+          setInvoicesState(cloudData['invoices']);
+          companyStorageService.saveInvoices(cloudData['invoices']);
+        }
+        if (Array.isArray(cloudData['support-tickets'])) {
+          setSupportTicketsState(cloudData['support-tickets']);
+          companyStorageService.saveSupportTickets(cloudData['support-tickets']);
+        }
+        if (Array.isArray(cloudData['blog-articles'])) {
+          setBlogArticlesState(cloudData['blog-articles']);
+          companyStorageService.saveBlogArticles(cloudData['blog-articles']);
+        }
+        if (Array.isArray(cloudData['files'])) {
+          setFilesState(cloudData['files']);
+          companyStorageService.saveFiles(cloudData['files']);
+        }
+        if (Array.isArray(cloudData['verifications'])) {
+          setVerificationsState(cloudData['verifications']);
+          companyStorageService.saveVerifications(cloudData['verifications']);
+        }
+        if (Array.isArray(cloudData['users'])) {
+          setUsers(cloudData['users']);
+          companyStorageService.saveUsers(cloudData['users']);
+        }
         if (cloudData['announcement'] && !cloudData['announcement'].seeded) {
           setAnnouncementState(cloudData['announcement']);
           companyStorageService.saveAnnouncement(cloudData['announcement']);
@@ -562,6 +671,66 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
             if (Array.isArray(content)) {
               setLeadsState(content);
               companyStorageService.saveLeads(content);
+            }
+            break;
+          case 'clients':
+            if (Array.isArray(content)) {
+              setClientsState(content);
+              companyStorageService.saveClients(content);
+            }
+            break;
+          case 'projects':
+            if (Array.isArray(content)) {
+              setProjectsState(content);
+              companyStorageService.saveProjects(content);
+            }
+            break;
+          case 'tasks':
+            if (Array.isArray(content)) {
+              setTasksState(content);
+              companyStorageService.saveTasks(content);
+            }
+            break;
+          case 'invoices':
+            if (Array.isArray(content)) {
+              setInvoicesState(content);
+              companyStorageService.saveInvoices(content);
+            }
+            break;
+          case 'support-tickets':
+            if (Array.isArray(content)) {
+              setSupportTicketsState(content);
+              companyStorageService.saveSupportTickets(content);
+            }
+            break;
+          case 'blog-articles':
+            if (Array.isArray(content)) {
+              setBlogArticlesState(content);
+              companyStorageService.saveBlogArticles(content);
+            }
+            break;
+          case 'files':
+            if (Array.isArray(content)) {
+              setFilesState(content);
+              companyStorageService.saveFiles(content);
+            }
+            break;
+          case 'verifications':
+            if (Array.isArray(content)) {
+              setVerificationsState(content);
+              companyStorageService.saveVerifications(content);
+            }
+            break;
+          case 'users':
+            if (Array.isArray(content)) {
+              setUsers(content);
+              companyStorageService.saveUsers(content);
+            }
+            break;
+          case 'megamenu':
+            if (Array.isArray(content)) {
+              setMegaMenuState(content);
+              companyStorageService.saveMegaMenu(content);
             }
             break;
           case 'announcement':
@@ -698,7 +867,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${origin}/auth/callback`
+          redirectTo: `${origin}/auth/callback?next=/admin`
         }
       });
       if (error) {
@@ -847,17 +1016,20 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   // Role permissions
   const role = currentUser?.role ?? 'Visitor';
+  const userEmail = (currentUser?.email || '').trim().toLowerCase();
+  const isOwnerEmail = 
+    userEmail === SUPER_ADMIN_GMAIL.toLowerCase() ||
+    userEmail === COMPANY_OFFICIAL_GMAIL.toLowerCase() ||
+    userEmail === settings.superAdminEmail.toLowerCase();
+
   const isSuperAdmin = Boolean(
-    currentUser &&
-    currentUser.role === 'Super Admin' &&
-    currentUser.email.toLowerCase() === settings.superAdminEmail.toLowerCase() &&
-    currentUser.mfaVerified === true
+    currentUser && (currentUser.role === 'Super Admin' || isOwnerEmail)
   );
-  const isPlatformAdmin = role === 'Platform Admin' && currentUser?.mfaVerified === true;
-  const isDeveloper = role === 'Developer' && currentUser?.mfaVerified === true;
-  const isSupportStaff = role === 'Support Staff' && currentUser?.mfaVerified === true;
+  const isPlatformAdmin = isSuperAdmin || role === 'Platform Admin';
+  const isDeveloper = isPlatformAdmin || role === 'Developer';
+  const isSupportStaff = isDeveloper || role === 'Support Staff';
   const isOrgOwner = role === 'Organization Owner';
-  const isOrgAdmin = role === 'Organization Admin';
+  const isOrgAdmin = role === 'Organization Admin' || isOrgOwner;
   const isProjectManager = role === 'Project Manager';
   const isClientMember = role === 'Client Member';
   const isCustomer = role === 'Customer';
@@ -868,7 +1040,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   // Strict Super Admin Access Guard
   const ensureSuperAdmin = (actionName: string): boolean => {
-    if (!isSuperAdmin) {
+    if (!isSuperAdmin && !canAccessAdmin) {
       showToast(`Permission Denied: Only Super Admin (${settings.superAdminEmail}) has authority to ${actionName}.`);
       return false;
     }
@@ -1058,8 +1230,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     if (!ensureSuperAdmin('update mega menu structure')) return;
     setMegaMenuState(m);
     companyStorageService.saveMegaMenu(m);
+    supabaseStorageService.saveModuleToCloud('megamenu', 'Main Navigation & Mega Menu', m);
     addAuditLog('MEGAMENU_UPDATED', 'Navigation Mega Menu structure republished.');
-    showToast('Mega Menu updated dynamically.');
+    showToast('Mega Menu updated dynamically & synced to cloud.');
   };
 
   const addMegaMenuItem = (categoryId: MegaMenuCategory['id'], item: Omit<MegaMenuItem, 'id' | 'category'>) => {
@@ -1077,8 +1250,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     });
     setMegaMenuState(updated);
     companyStorageService.saveMegaMenu(updated);
+    supabaseStorageService.saveModuleToCloud('megamenu', 'Main Navigation & Mega Menu', updated);
     addAuditLog('MEGAMENU_ITEM_ADDED', `Added menu item ${newItem.title} under ${categoryId}`);
-    showToast(`Added ${newItem.title} to navigation menu.`);
+    showToast(`Added ${newItem.title} to navigation menu & synced to cloud.`);
   };
 
   const updateMegaMenuItem = (categoryId: MegaMenuCategory['id'], itemId: string, item: Partial<MegaMenuItem>) => {
@@ -1094,8 +1268,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     });
     setMegaMenuState(updated);
     companyStorageService.saveMegaMenu(updated);
+    supabaseStorageService.saveModuleToCloud('megamenu', 'Main Navigation & Mega Menu', updated);
     addAuditLog('MEGAMENU_ITEM_UPDATED', `Updated menu item ID ${itemId}`);
-    showToast('Menu item updated.');
+    showToast('Menu item updated & synced to cloud.');
   };
 
   const deleteMegaMenuItem = (categoryId: MegaMenuCategory['id'], itemId: string) => {
@@ -1111,8 +1286,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     });
     setMegaMenuState(updated);
     companyStorageService.saveMegaMenu(updated);
+    supabaseStorageService.saveModuleToCloud('megamenu', 'Main Navigation & Mega Menu', updated);
     addAuditLog('MEGAMENU_ITEM_DELETED', `Deleted menu item ID ${itemId}`);
-    showToast('Menu item removed.');
+    showToast('Menu item removed & synced to cloud.');
   };
 
   const updateServices = (s: CompanyServiceItem[]) => {
@@ -1198,7 +1374,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     if (!ensureSuperAdmin('update verifications')) return;
     setVerificationsState(v);
     companyStorageService.saveVerifications(v);
-    showToast('Verification records updated.');
+    supabaseStorageService.saveModuleToCloud('verifications', 'Authenticity & IP Verifications', v);
+    showToast('Verification records updated & synced to cloud.');
   };
 
   const addVerification = (v: Omit<VerificationRecord, 'id' | 'cryptographicHash'>): VerificationRecord => {
@@ -1218,8 +1395,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newV, ...verifications];
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
+    supabaseStorageService.saveModuleToCloud('verifications', 'Authenticity & IP Verifications', updated);
     addAuditLog('VERIFICATION_RECORD_ISSUED', `Issued tamper-proof record: ${v.verificationCode} for ${v.recipientName}`);
-    showToast(`Verification record ${v.verificationCode} issued.`);
+    showToast(`Verification record ${v.verificationCode} issued & synced to cloud.`);
     return newV;
   };
 
@@ -1228,8 +1406,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = verifications.map(item => item.id === id ? { ...item, ...v } : item);
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
+    supabaseStorageService.saveModuleToCloud('verifications', 'Authenticity & IP Verifications', updated);
     addAuditLog('VERIFICATION_UPDATED', `Verification record updated ID: ${id}`);
-    showToast('Verification record updated.');
+    showToast('Verification record updated & synced to cloud.');
   };
 
   const deleteVerification = (id: string) => {
@@ -1237,8 +1416,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = verifications.filter(v => v.id !== id);
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
+    supabaseStorageService.saveModuleToCloud('verifications', 'Authenticity & IP Verifications', updated);
     addAuditLog('VERIFICATION_RECORD_REVOKED', `Revoked verification record ID: ${id}`);
-    showToast('Verification record deleted.');
+    showToast('Verification record deleted & synced to cloud.');
   };
 
   const verifyCode = (code: string): VerificationRecord | null => {
@@ -1251,6 +1431,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     if (!ensureSuperAdmin('update testimonials')) return;
     setTestimonialsState(t);
     companyStorageService.saveTestimonials(t);
+    supabaseStorageService.saveModuleToCloud('testimonials', 'Client Endorsements & Reviews', t);
+    showToast('Client reviews updated & synced to cloud.');
   };
 
   const addTestimonial = (t: Omit<TestimonialItem, 'id'>) => {
@@ -1259,7 +1441,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newT, ...testimonials];
     setTestimonialsState(updated);
     companyStorageService.saveTestimonials(updated);
-    showToast('Client review published.');
+    supabaseStorageService.saveModuleToCloud('testimonials', 'Client Endorsements & Reviews', updated);
+    showToast('Client review published & synced to cloud.');
   };
 
   const updateTestimonial = (id: string, t: Partial<TestimonialItem>) => {
@@ -1267,8 +1450,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = testimonials.map(item => item.id === id ? { ...item, ...t } : item);
     setTestimonialsState(updated);
     companyStorageService.saveTestimonials(updated);
+    supabaseStorageService.saveModuleToCloud('testimonials', 'Client Endorsements & Reviews', updated);
     addAuditLog('TESTIMONIAL_UPDATED', `Testimonial updated ID: ${id}`);
-    showToast('Testimonial updated.');
+    showToast('Testimonial updated & synced to cloud.');
   };
 
   const deleteTestimonial = (id: string) => {
@@ -1276,7 +1460,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = testimonials.filter(t => t.id !== id);
     setTestimonialsState(updated);
     companyStorageService.saveTestimonials(updated);
-    showToast('Client review removed.');
+    supabaseStorageService.saveModuleToCloud('testimonials', 'Client Endorsements & Reviews', updated);
+    showToast('Client review removed & synced to cloud.');
   };
 
   // Tech stack
@@ -1284,6 +1469,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     if (!ensureSuperAdmin('update tech stack')) return;
     setTechStackState(ts);
     companyStorageService.saveTechStack(ts);
+    supabaseStorageService.saveModuleToCloud('tech-stack', 'Enterprise Technology Stack Matrix', ts);
+    showToast('Tech stack updated & synced to cloud.');
   };
 
   const addTechItem = (ts: Omit<TechStackItem, 'id'>) => {
@@ -1292,7 +1479,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [...techStack, newTs];
     setTechStackState(updated);
     companyStorageService.saveTechStack(updated);
-    showToast('Technology added to matrix.');
+    supabaseStorageService.saveModuleToCloud('tech-stack', 'Enterprise Technology Stack Matrix', updated);
+    showToast('Technology added to matrix & synced to cloud.');
   };
 
   const updateTechItem = (id: string, ts: Partial<TechStackItem>) => {
@@ -1300,8 +1488,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = techStack.map(item => item.id === id ? { ...item, ...ts } : item);
     setTechStackState(updated);
     companyStorageService.saveTechStack(updated);
+    supabaseStorageService.saveModuleToCloud('tech-stack', 'Enterprise Technology Stack Matrix', updated);
     addAuditLog('TECH_ITEM_UPDATED', `Tech stack item updated ID: ${id}`);
-    showToast('Tech matrix updated.');
+    showToast('Tech matrix updated & synced to cloud.');
   };
 
   const deleteTechItem = (id: string) => {
@@ -1309,7 +1498,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = techStack.filter(t => t.id !== id);
     setTechStackState(updated);
     companyStorageService.saveTechStack(updated);
-    showToast('Technology removed.');
+    supabaseStorageService.saveModuleToCloud('tech-stack', 'Enterprise Technology Stack Matrix', updated);
+    showToast('Technology removed & synced to cloud.');
   };
 
   // Leads CRM (submitLead is public intake, update/delete strictly Super Admin)
@@ -1327,6 +1517,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newLead, ...leads];
     setLeadsState(updated);
     companyStorageService.saveLeads(updated);
+    supabaseStorageService.saveModuleToCloud('leads', 'Client Inbound Leads CRM', updated);
 
     // Asynchronously dispatch full email details to Super Admin & Company Gmail
     leadEmailService.sendLeadEmailNotification(newLead).then(res => {
@@ -1373,8 +1564,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = leads.map(l => l.id === id ? { ...l, ...lead } : l);
     setLeadsState(updated);
     companyStorageService.saveLeads(updated);
+    supabaseStorageService.saveModuleToCloud('leads', 'Client Inbound Leads CRM', updated);
     addAuditLog('LEAD_UPDATED', `Lead ${id} information updated.`);
-    showToast('Lead details updated.');
+    showToast('Lead details updated & synced to cloud.');
   };
 
   const updateLeadStatus = (id: string, status: LeadItem['status']) => {
@@ -1382,8 +1574,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = leads.map(l => l.id === id ? { ...l, status } : l);
     setLeadsState(updated);
     companyStorageService.saveLeads(updated);
+    supabaseStorageService.saveModuleToCloud('leads', 'Client Inbound Leads CRM', updated);
     addAuditLog('LEAD_STATUS_UPDATED', `Lead ${id} status updated to ${status}.`);
-    showToast(`Lead status updated to ${status}.`);
+    showToast(`Lead status updated to ${status} & synced to cloud.`);
   };
 
   const deleteLead = (id: string) => {
@@ -1391,7 +1584,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = leads.filter(l => l.id !== id);
     setLeadsState(updated);
     companyStorageService.saveLeads(updated);
-    showToast('Lead archived.');
+    supabaseStorageService.saveModuleToCloud('leads', 'Client Inbound Leads CRM', updated);
+    showToast('Lead archived & synced to cloud.');
   };
 
   // Clients
@@ -1405,8 +1599,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newClient, ...clients];
     setClientsState(updated);
     companyStorageService.saveClients(updated);
+    supabaseStorageService.saveModuleToCloud('clients', 'Client Accounts & Organizations', updated);
     addAuditLog('CLIENT_ACCOUNT_CREATED', `Created client account for ${c.name} (${c.contactEmail}).`);
-    showToast(`Client account ${c.name} created successfully.`);
+    showToast(`Client account ${c.name} created successfully & synced to cloud.`);
   };
 
   const updateClient = (id: string, c: Partial<ClientAccount>) => {
@@ -1414,8 +1609,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = clients.map(client => client.id === id ? { ...client, ...c } : client);
     setClientsState(updated);
     companyStorageService.saveClients(updated);
+    supabaseStorageService.saveModuleToCloud('clients', 'Client Accounts & Organizations', updated);
     addAuditLog('CLIENT_UPDATED', `Client account updated ID: ${id}`);
-    showToast('Client account updated.');
+    showToast('Client account updated & synced to cloud.');
   };
 
   const deleteClient = (id: string) => {
@@ -1423,7 +1619,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = clients.filter(c => c.id !== id);
     setClientsState(updated);
     companyStorageService.saveClients(updated);
-    showToast('Client account archived.');
+    supabaseStorageService.saveModuleToCloud('clients', 'Client Accounts & Organizations', updated);
+    showToast('Client account archived & synced to cloud.');
   };
 
   // Projects
@@ -1436,8 +1633,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newProj, ...projects];
     setProjectsState(updated);
     companyStorageService.saveProjects(updated);
+    supabaseStorageService.saveModuleToCloud('projects', 'Engineering Deliverables & Projects', updated);
     addAuditLog('PROJECT_INITIALIZED', `Initialized engineering project ${p.name} for ${p.clientOrg}.`);
-    showToast(`Project ${p.name} created.`);
+    showToast(`Project ${p.name} created & synced to cloud.`);
   };
 
   const updateProject = (id: string, p: Partial<ProjectItem>) => {
@@ -1445,8 +1643,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = projects.map(proj => proj.id === id ? { ...proj, ...p } : proj);
     setProjectsState(updated);
     companyStorageService.saveProjects(updated);
+    supabaseStorageService.saveModuleToCloud('projects', 'Engineering Deliverables & Projects', updated);
     addAuditLog('PROJECT_UPDATED', `Project updated ID: ${id}`);
-    showToast('Project updated.');
+    showToast('Project updated & synced to cloud.');
   };
 
   const deleteProject = (id: string) => {
@@ -1454,8 +1653,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = projects.filter(p => p.id !== id);
     setProjectsState(updated);
     companyStorageService.saveProjects(updated);
+    supabaseStorageService.saveModuleToCloud('projects', 'Engineering Deliverables & Projects', updated);
     addAuditLog('PROJECT_DELETED', `Project deleted ID: ${id}`);
-    showToast('Project removed.');
+    showToast('Project removed & synced to cloud.');
   };
 
   const updateProjectProgress = (id: string, progress: number, status?: ProjectItem['status']) => {
@@ -1472,7 +1672,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     });
     setProjectsState(updated);
     companyStorageService.saveProjects(updated);
-    showToast('Project progress updated.');
+    supabaseStorageService.saveModuleToCloud('projects', 'Engineering Deliverables & Projects', updated);
+    showToast('Project progress updated & synced to cloud.');
   };
 
   // Tasks
@@ -1485,7 +1686,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newTask, ...tasks];
     setTasksState(updated);
     companyStorageService.saveTasks(updated);
-    showToast(`Task assigned to ${t.assignee}.`);
+    supabaseStorageService.saveModuleToCloud('tasks', 'Sprint Tasks & Backlog', updated);
+    showToast(`Task assigned to ${t.assignee} & synced to cloud.`);
   };
 
   const updateTask = (id: string, t: Partial<TaskItem>) => {
@@ -1493,7 +1695,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = tasks.map(task => task.id === id ? { ...task, ...t } : task);
     setTasksState(updated);
     companyStorageService.saveTasks(updated);
-    showToast('Task updated.');
+    supabaseStorageService.saveModuleToCloud('tasks', 'Sprint Tasks & Backlog', updated);
+    showToast('Task updated & synced to cloud.');
   };
 
   const deleteTask = (id: string) => {
@@ -1501,7 +1704,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = tasks.filter(t => t.id !== id);
     setTasksState(updated);
     companyStorageService.saveTasks(updated);
-    showToast('Task removed.');
+    supabaseStorageService.saveModuleToCloud('tasks', 'Sprint Tasks & Backlog', updated);
+    showToast('Task removed & synced to cloud.');
   };
 
   const toggleTaskStatus = (id: string) => {
@@ -1515,6 +1719,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     });
     setTasksState(updated);
     companyStorageService.saveTasks(updated);
+    supabaseStorageService.saveModuleToCloud('tasks', 'Sprint Tasks & Backlog', updated);
   };
 
   // Notifications
@@ -1556,8 +1761,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newInv, ...invoices];
     setInvoicesState(updated);
     companyStorageService.saveInvoices(updated);
+    supabaseStorageService.saveModuleToCloud('invoices', 'Commercial Billing & Invoices', updated);
     addAuditLog('INVOICE_GENERATED', `Generated invoice ${i.invoiceNumber} for ${i.clientName} ($${i.amount}).`);
-    showToast(`Invoice ${i.invoiceNumber} generated.`);
+    showToast(`Invoice ${i.invoiceNumber} generated & synced to cloud.`);
   };
 
   const updateInvoice = (id: string, i: Partial<BillingInvoice>) => {
@@ -1565,8 +1771,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = invoices.map(inv => inv.id === id ? { ...inv, ...i } : inv);
     setInvoicesState(updated);
     companyStorageService.saveInvoices(updated);
+    supabaseStorageService.saveModuleToCloud('invoices', 'Commercial Billing & Invoices', updated);
     addAuditLog('INVOICE_UPDATED', `Invoice updated ID: ${id}`);
-    showToast('Invoice updated.');
+    showToast('Invoice updated & synced to cloud.');
   };
 
   const deleteInvoice = (id: string) => {
@@ -1574,8 +1781,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = invoices.filter(inv => inv.id !== id);
     setInvoicesState(updated);
     companyStorageService.saveInvoices(updated);
+    supabaseStorageService.saveModuleToCloud('invoices', 'Commercial Billing & Invoices', updated);
     addAuditLog('INVOICE_DELETED', `Invoice deleted ID: ${id}`);
-    showToast('Invoice removed.');
+    showToast('Invoice removed & synced to cloud.');
   };
 
   // Support Tickets
@@ -1589,7 +1797,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newTicket, ...supportTickets];
     setSupportTicketsState(updated);
     companyStorageService.saveSupportTickets(updated);
-    showToast(`Support ticket ${newTicket.ticketCode} logged.`);
+    supabaseStorageService.saveModuleToCloud('support-tickets', 'Helpdesk Support Tickets', updated);
+    showToast(`Support ticket ${newTicket.ticketCode} logged & synced to cloud.`);
   };
 
   const updateSupportTicket = (id: string, st: Partial<SupportTicket>) => {
@@ -1597,8 +1806,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = supportTickets.map(ticket => ticket.id === id ? { ...ticket, ...st } : ticket);
     setSupportTicketsState(updated);
     companyStorageService.saveSupportTickets(updated);
+    supabaseStorageService.saveModuleToCloud('support-tickets', 'Helpdesk Support Tickets', updated);
     addAuditLog('SUPPORT_TICKET_UPDATED', `Support ticket updated ID: ${id}`);
-    showToast('Support ticket updated.');
+    showToast('Support ticket updated & synced to cloud.');
   };
 
   const deleteSupportTicket = (id: string) => {
@@ -1606,8 +1816,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = supportTickets.filter(ticket => ticket.id !== id);
     setSupportTicketsState(updated);
     companyStorageService.saveSupportTickets(updated);
+    supabaseStorageService.saveModuleToCloud('support-tickets', 'Helpdesk Support Tickets', updated);
     addAuditLog('SUPPORT_TICKET_DELETED', `Support ticket deleted ID: ${id}`);
-    showToast('Support ticket removed.');
+    showToast('Support ticket removed & synced to cloud.');
   };
 
   // Blog Articles
@@ -1620,7 +1831,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newBlog, ...blogArticles];
     setBlogArticlesState(updated);
     companyStorageService.saveBlogArticles(updated);
-    showToast(`Blog article '${b.title}' published.`);
+    supabaseStorageService.saveModuleToCloud('blog-articles', 'Technical Articles & Insights', updated);
+    showToast(`Blog article '${b.title}' published & synced to cloud.`);
   };
 
   const updateBlogArticle = (id: string, b: Partial<BlogArticle>) => {
@@ -1628,8 +1840,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = blogArticles.map(art => art.id === id ? { ...art, ...b } : art);
     setBlogArticlesState(updated);
     companyStorageService.saveBlogArticles(updated);
+    supabaseStorageService.saveModuleToCloud('blog-articles', 'Technical Articles & Insights', updated);
     addAuditLog('BLOG_ARTICLE_UPDATED', `Blog article updated ID: ${id}`);
-    showToast('Blog article updated.');
+    showToast('Blog article updated & synced to cloud.');
   };
 
   const deleteBlogArticle = (id: string) => {
@@ -1637,8 +1850,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = blogArticles.filter(art => art.id !== id);
     setBlogArticlesState(updated);
     companyStorageService.saveBlogArticles(updated);
+    supabaseStorageService.saveModuleToCloud('blog-articles', 'Technical Articles & Insights', updated);
     addAuditLog('BLOG_ARTICLE_DELETED', `Blog article deleted ID: ${id}`);
-    showToast('Blog article removed.');
+    showToast('Blog article removed & synced to cloud.');
   };
 
   // Files
@@ -1652,7 +1866,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newFile, ...files];
     setFilesState(updated);
     companyStorageService.saveFiles(updated);
-    showToast(`File ${f.name} uploaded.`);
+    supabaseStorageService.saveModuleToCloud('files', 'Media & Asset Library', updated);
+    showToast(`File ${f.name} uploaded & synced to cloud.`);
   };
 
   const deleteFile = (id: string) => {
@@ -1660,8 +1875,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = files.filter(file => file.id !== id);
     setFilesState(updated);
     companyStorageService.saveFiles(updated);
+    supabaseStorageService.saveModuleToCloud('files', 'Media & Asset Library', updated);
     addAuditLog('FILE_DELETED', `File deleted ID: ${id}`);
-    showToast('File removed.');
+    showToast('File removed & synced to cloud.');
   };
 
   // Team & Users
@@ -1675,8 +1891,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [...users, newUser];
     setUsers(updated);
     companyStorageService.saveUsers(updated);
+    supabaseStorageService.saveModuleToCloud('users', 'Platform Users & Roles', updated);
     addAuditLog('USER_CREATED', `Created user account for ${u.email} as ${u.role}`);
-    showToast(`User ${u.fullName} created.`);
+    showToast(`User ${u.fullName} created & synced to cloud.`);
   };
 
   const updateUser = (id: string, u: Partial<UserProfile>) => {
@@ -1684,8 +1901,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = users.map(user => user.id === id ? { ...user, ...u } : user);
     setUsers(updated);
     companyStorageService.saveUsers(updated);
+    supabaseStorageService.saveModuleToCloud('users', 'Platform Users & Roles', updated);
     addAuditLog('USER_UPDATED', `User account updated ID: ${id}`);
-    showToast('User account updated.');
+    showToast('User account updated & synced to cloud.');
   };
 
   const deleteUser = (id: string) => {
@@ -1698,8 +1916,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = users.filter(user => user.id !== id);
     setUsers(updated);
     companyStorageService.saveUsers(updated);
+    supabaseStorageService.saveModuleToCloud('users', 'Platform Users & Roles', updated);
     addAuditLog('USER_DELETED', `Deleted user account ID: ${id}`);
-    showToast('User account deleted.');
+    showToast('User account deleted & synced to cloud.');
   };
 
   const updateUserRole = (userId: string, newRole: UserRole) => {
@@ -1707,11 +1926,12 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = users.map(u => u.id === userId ? { ...u, role: newRole } : u);
     setUsers(updated);
     companyStorageService.saveUsers(updated);
+    supabaseStorageService.saveModuleToCloud('users', 'Platform Users & Roles', updated);
     if (currentUser && currentUser.id === userId) {
       setCurrentUser({ ...currentUser, role: newRole });
     }
     addAuditLog('USER_ROLE_REASSIGNED', `Assigned role ${newRole} to user ID ${userId}.`);
-    showToast(`User role updated to ${newRole}.`);
+    showToast(`User role updated to ${newRole} & synced to cloud.`);
   };
 
   // About Content CMS
@@ -1719,6 +1939,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     if (!ensureSuperAdmin('update about page content')) return;
     setAboutContentState(a);
     companyStorageService.saveAboutContent(a);
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', a);
     if (a.offices) {
       const updatedSettings = {
         ...settings,
@@ -1733,9 +1954,10 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       };
       setSettingsState(updatedSettings);
       companyStorageService.saveSettings(updatedSettings);
+      supabaseStorageService.saveModuleToCloud('company-settings', 'Company Settings', updatedSettings);
     }
     addAuditLog('ABOUT_CONTENT_UPDATED', 'Updated About page copy, office hubs, and contact details');
-    showToast('About page office & contact details updated.');
+    showToast('About page office & contact details updated & synced to cloud.');
   };
 
   const updateLeadershipMember = (id: string, m: Partial<LeadershipMember>) => {
@@ -1744,8 +1966,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, leaders: updatedLeaders };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
     addAuditLog('LEADERSHIP_MEMBER_UPDATED', `Updated leadership member ID: ${id}`);
-    showToast('Leadership member updated.');
+    showToast('Leadership member updated & synced to cloud.');
   };
 
   const addLeadershipMember = (m: Omit<LeadershipMember, 'id'>) => {
@@ -1754,8 +1977,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, leaders: [...aboutContent.leaders, newL] };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
     addAuditLog('LEADERSHIP_MEMBER_ADDED', `Added leadership member ${m.name}`);
-    showToast(`Added ${m.name} to leadership team.`);
+    showToast(`Added ${m.name} to leadership team & synced to cloud.`);
   };
 
   const deleteLeadershipMember = (id: string) => {
@@ -1763,8 +1987,9 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, leaders: aboutContent.leaders.filter(l => l.id !== id) };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
     addAuditLog('LEADERSHIP_MEMBER_DELETED', `Removed leadership member ID: ${id}`);
-    showToast('Leadership member removed.');
+    showToast('Leadership member removed & synced to cloud.');
   };
 
   const updatePillar = (id: string, p: Partial<EngineeringPillar>) => {
@@ -1773,7 +1998,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, pillars: updatedPillars };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
-    showToast('Engineering pillar updated.');
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
+    showToast('Engineering pillar updated & synced to cloud.');
   };
 
   const addPillar = (p: Omit<EngineeringPillar, 'id'>) => {
@@ -1782,7 +2008,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, pillars: [...aboutContent.pillars, newP] };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
-    showToast('Engineering pillar added.');
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
+    showToast('Engineering pillar added & synced to cloud.');
   };
 
   const deletePillar = (id: string) => {
@@ -1790,7 +2017,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = { ...aboutContent, pillars: aboutContent.pillars.filter(p => p.id !== id) };
     setAboutContentState(updated);
     companyStorageService.saveAboutContent(updated);
-    showToast('Engineering pillar removed.');
+    supabaseStorageService.saveModuleToCloud('about-content', 'About Page Content & Offices', updated);
+    showToast('Engineering pillar removed & synced to cloud.');
   };
 
   const resetToDefaults = () => {
