@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Server-only Supabase credentials are unavailable." }, { status: 503 });
   }
 
-  let existingOwner = null;
+  let existingOwner: any = null;
   for (let page = 1; page <= 100; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) return NextResponse.json({ error: "The existing Owner identity could not be verified." }, { status: 503 });

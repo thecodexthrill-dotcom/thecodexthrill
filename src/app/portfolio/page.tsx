@@ -1,24 +1,11 @@
 import type { Metadata } from "next";
-import { PortfolioShowcase } from "@/components/site/portfolio-showcase";
-import { PortfolioHero } from "@/components/site/portfolio-hero";
-import { getPublishedCaseStudies } from "@/lib/cms-public";
-import { getPageMetadata } from "@/lib/seo";
+import { CaseStudiesPage } from "@/components/pages/CaseStudiesPage";
 
-export const metadata: Metadata = getPageMetadata(
-  "Portfolio",
-  "Explore selected digital products and software work from TheCodexThrill.",
-  "/portfolio",
-);
+export const metadata: Metadata = {
+  title: "Portfolio & Verified Deliveries | TheCodexThrill",
+  description: "Explore battle-tested web platforms, cross-platform mobile apps, autonomous AI agent pipelines, and high-security SaaS systems engineered and launched by TheCodexThrill.",
+};
 
-export default async function PortfolioPage() {
-  const projects = await getPublishedCaseStudies();
-
-  return (
-    <>
-      <PortfolioHero />
-      <section className="content-section container-shell">
-        <PortfolioShowcase initialProjects={projects} />
-      </section>
-    </>
-  );
+export default function Page() {
+  return <CaseStudiesPage />;
 }

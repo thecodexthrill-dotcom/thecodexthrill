@@ -4,7 +4,7 @@ import { getSupabasePublicEnv } from "@/lib/env";
 import { resolveAppOrigin } from "@/lib/app-origin";
 import { classifyAuthLinkError } from "@/lib/supabase/auth-link-status";
 import { isInvitationCallback, parseAuthCallbackParams } from "@/lib/supabase/auth-callback";
-import { hasAuthFlowMethod } from "@/lib/supabase/auth-flow";
+import { hasAuthFlowMethod, isSafeNextPath } from "@/lib/supabase/auth-flow";
 import { hasFreshInvitationSession, invitationHandoffMatches, invitationVerificationPage } from "@/lib/supabase/invitation-handoff";
 
 type LinkStatus = "expired" | "used" | "invalid";
@@ -85,13 +85,14 @@ export async function GET(request: NextRequest) {
   }
   if (next === "/invite/accept" && !code && !tokenHash) return statusRedirect(next, redirectOrigin, "invalid");
 
-  // Preserve the browser-only implicit fragment handoff for legacy recovery links.
-  if (!code && !tokenHash && next === "/reset-password") {
+  // Preserve the browser-only implicit fragment and OAuth token handoff when no server code was sent
+  if (!code && !tokenHash) {
+    if (next === "/invite/accept") return statusRedirect(next, redirectOrigin, "invalid");
     const nonce = crypto.randomUUID().replaceAll("-", "");
-    const script = 'const target="/reset-password";const p=new URLSearchParams(window.location.hash.slice(1));if(p.has("error")||p.has("error_code")||p.has("error_description")){const c=(p.get("error_code")||p.get("error")||p.get("error_description")||"").toLowerCase();const s=c.includes("expired")?"expired":c.includes("used")||c.includes("already")?"used":"invalid";window.location.replace(target+"?auth="+(s==="invalid"?"link-invalid":s))}else if(p.has("access_token")&&p.has("refresh_token")){window.location.replace(target+window.location.hash)}else{window.location.replace(target+"?auth=link-invalid")}';
-    const html = '<!doctype html><html><head><meta charset="utf-8"><title>Continue securely</title></head><body><p>Continuing securely...</p><script nonce="' + nonce + '">' + script + '</script></body></html>';
+    const script = `(function(){var target=${JSON.stringify(next)};var h=window.location.hash.slice(1);var s=window.location.search.slice(1);var hp=new URLSearchParams(h);var sp=new URLSearchParams(s);if(hp.has("error")||hp.has("error_code")||hp.has("error_description")||sp.has("error")||sp.has("error_code")){var rawErr=hp.get("error_code")||hp.get("error")||hp.get("error_description")||sp.get("error_code")||sp.get("error")||"";var err=rawErr.toLowerCase();var status=err.includes("expired")?"expired":(err.includes("used")||err.includes("already"))?"used":"invalid";var errTarget=target==="/reset-password"||hp.get("type")==="recovery"?"/reset-password":"/login";window.location.replace(errTarget+"?auth="+(status==="invalid"?"link-invalid":status));return;}if(hp.get("type")==="recovery"||sp.get("type")==="recovery"||target==="/reset-password"){if(hp.has("access_token")&&hp.has("refresh_token")){window.location.replace(target+window.location.hash);}else if(hp.get("type")==="recovery"||sp.get("type")==="recovery"){window.location.replace("/reset-password"+window.location.search+window.location.hash);}else{window.location.replace(target+"?auth=link-invalid");}return;}if(hp.has("access_token")&&hp.has("refresh_token")){var form=document.createElement("form");form.method="POST";form.action="/auth/callback";var actInput=document.createElement("input");actInput.type="hidden";actInput.name="access_token";actInput.value=hp.get("access_token");form.appendChild(actInput);var refInput=document.createElement("input");refInput.type="hidden";refInput.name="refresh_token";refInput.value=hp.get("refresh_token");form.appendChild(refInput);var nextInput=document.createElement("input");nextInput.type="hidden";nextInput.name="next";nextInput.value=target;form.appendChild(nextInput);document.body.appendChild(form);form.submit();return;}window.location.replace(target+"?auth=link-invalid");})();`;
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>Authenticating...</title></head><body><p style="font-family:sans-serif;color:#555;padding:2rem;text-align:center;">Completing secure sign-in...</p><script nonce="' + nonce + '">' + script + '</script></body></html>';
     const response = new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    response.headers.set("content-security-policy", "default-src 'none'; script-src 'nonce-" + nonce + "'; base-uri 'none'; frame-ancestors 'none'");
+    response.headers.set("content-security-policy", "default-src 'none'; script-src 'nonce-" + nonce + "'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     return response;
   }
 
@@ -154,6 +155,23 @@ export async function POST(request: NextRequest) {
   const cookieNonce = request.cookies.get("ctt_invite_handoff")?.value;
   const submittedNonce = form?.get("handoff");
   const sameOrigin = request.headers.get("origin") === origin;
+  const accessToken = form?.get("access_token");
+  const refreshToken = form?.get("refresh_token");
+  if (sameOrigin && typeof accessToken === "string" && typeof refreshToken === "string") {
+    const rawNext = form?.get("next");
+    const target = isSafeNextPath(typeof rawNext === "string" ? rawNext : "") ? (rawNext as string) : "/auth/continue";
+    const response = NextResponse.redirect(new URL(target, origin), { status: 303, headers: { "cache-control": "no-store" } });
+    const supabase = createSupabase(request, response);
+    const { data, error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (error || !data.session) {
+      return statusRedirect(target, origin, "session-unavailable");
+    }
+    return response;
+  }
+
   const tokenHash = form?.get("token_hash");
   const code = form?.get("code");
   const otpType = form?.get("type");

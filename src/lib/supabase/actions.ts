@@ -283,7 +283,7 @@ export async function resendPlatformInvitationAction(_previousState: AuthActionS
   let admin;
   try { admin = createAdminClient(); }
   catch { await supabase.rpc("revoke_platform_invitation", { p_invitation_id: invitation.id }); return { error: "The server security credential is unavailable; the new invitation was revoked." }; }
-  let invitedUser = null;
+  let invitedUser: any = null;
   for (let page = 1; page <= 100; page += 1) {
     const { data: users, error: lookupError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (lookupError) { await supabase.rpc("revoke_platform_invitation", { p_invitation_id: invitation.id }); return { error: "The existing Auth identity could not be verified; the new invitation was revoked." }; }

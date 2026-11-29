@@ -1,34 +1,11 @@
 import type { Metadata } from "next";
+import { ContactPage } from "@/components/pages/ContactPage";
 
-import { ContactHero } from "@/components/site/contact-hero";
-import { ContactForm } from "@/components/site/contact-form";
-import { getPageMetadata } from "@/lib/seo";
-
-export const metadata: Metadata = getPageMetadata(
-  "Contact",
-  "Start a conversation with TheCodexThrill about your software architecture, web application, or product challenge.",
-  "/contact",
-);
-
-type ContactPageProps = {
-  searchParams?: Promise<{
-    service?: string;
-    source?: string;
-  }>;
+export const metadata: Metadata = {
+  title: "Contact Engineering Desk — Agra & Mathura Offices | TheCodexThrill",
+  description: "Schedule an architecture consultation with our senior engineers in Agra or Mathura. Direct response within 2 hours.",
 };
 
-export default async function ContactPage({ searchParams }: ContactPageProps) {
-  const params = searchParams ? await searchParams : {};
-
-  return (
-    <>
-      <ContactHero />
-      <section className="section container-shell">
-        <ContactForm
-          initialService={params.service}
-          initialSource={params.source || "website"}
-        />
-      </section>
-    </>
-  );
+export default function Page() {
+  return <ContactPage />;
 }
