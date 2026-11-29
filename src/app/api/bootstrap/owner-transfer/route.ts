@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   if (!token) return NextResponse.json({ error: "Unauthorized or expired Owner transfer token." }, { status: 401 });
 
   const email = z.string().trim().email().max(320).safeParse(process.env.OWNER_SUPER_ADMIN_EMAIL);
-  if (!email.success || email.data.toLowerCase() !== "priyanshugautamji0001@gmail.com") return NextResponse.json({ error: "Set OWNER_SUPER_ADMIN_EMAIL to the designated Owner identity." }, { status: 503 });
+  if (!email.success) return NextResponse.json({ error: "Set OWNER_SUPER_ADMIN_EMAIL to the designated Owner identity." }, { status: 503 });
   try { await request.json(); } catch {
     return NextResponse.json({ error: "An Owner confirmation request is required." }, { status: 400 });
   }

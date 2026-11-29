@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
   const callbackError = url.searchParams.get("error_code") ?? url.searchParams.get("error") ?? url.searchParams.get("error_description");
   const hasRequestAuthCookie = request.cookies.getAll().some(({ name }) => /-auth-token(?:\.\d+)?$/.test(name));
 
-  if (callbackError && (next === "/invite/accept" || next === "/reset-password")) {
+  if (callbackError && (next === "/invite/accept" || next === "/reset-password" || next === "/auth/continue" || next === "/login")) {
     if (next === "/reset-password" && hasRequestAuthCookie) {
       const probeResponse = NextResponse.redirect(new URL("/reset-password", redirectOrigin));
       probeResponse.headers.set("cache-control", "no-store");
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     }
     const status = classifyLinkError(callbackError);
     console.info("[auth.callback] provider rejected link", { destination: next, status });
-    return statusRedirect(next, redirectOrigin, status);
+    return statusRedirect(next === "/auth/continue" ? "/login" : next, redirectOrigin, status);
   }
 
   // Email scanners may fetch links. Only the explicit same-origin POST below consumes an invite token.

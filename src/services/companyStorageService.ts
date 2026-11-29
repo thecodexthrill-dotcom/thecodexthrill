@@ -9,8 +9,6 @@ import {
   TestimonialItem,
   TechStackItem,
   LeadItem,
-  UserProfile,
-  InvitationRecord,
   AuditLogItem,
   ClientAccount,
   ProjectItem,
@@ -35,8 +33,6 @@ import {
   initialTestimonials,
   initialTechStack,
   initialLeads,
-  initialUsers,
-  initialInvitations,
   initialAuditLogs,
   initialClients,
   initialProjects,
@@ -61,8 +57,6 @@ const KEYS = {
   TESTIMONIALS: 'tct_testimonials_v3',
   TECH_STACK: 'tct_tech_stack_v3',
   LEADS: 'tct_leads_v3',
-  USERS: 'tct_users_v3',
-  INVITATIONS: 'tct_invitations_v3',
   AUDIT_LOGS: 'tct_audit_logs_v3',
   CLIENTS: 'tct_clients_v3',
   PROJECTS: 'tct_projects_v3',
@@ -73,9 +67,24 @@ const KEYS = {
   BLOG_ARTICLES: 'tct_blog_articles_v3',
   FILES: 'tct_files_v3',
   ABOUT: 'tct_about_content_v3',
-  CURRENT_USER: 'tct_current_user_v3',
   THEME: 'tct_theme_v3'
 };
+
+const LEGACY_AUTH_KEYS = [
+  'tct_current_user_v3',
+  'tct_users_v3',
+  'tct_invitations_v3',
+  'tct_leads_v3',
+  'tct_audit_logs_v3',
+  'tct_clients_v3',
+  'tct_projects_v3',
+  'tct_tasks_v3',
+  'tct_notifications_v3',
+  'tct_invoices_v3',
+  'tct_support_tickets_v3',
+  'tct_blog_articles_v3',
+  'tct_files_v3',
+];
 
 function safeGet<T>(key: string, fallback: T): T {
   try {
@@ -134,41 +143,35 @@ export const companyStorageService = {
   getTechStack: (): TechStackItem[] => safeGet(KEYS.TECH_STACK, initialTechStack),
   saveTechStack: (ts: TechStackItem[]) => safeSet(KEYS.TECH_STACK, ts),
 
-  getLeads: (): LeadItem[] => safeGet(KEYS.LEADS, initialLeads),
-  saveLeads: (l: LeadItem[]) => safeSet(KEYS.LEADS, l),
+  getLeads: (): LeadItem[] => initialLeads,
+  saveLeads: (_l: LeadItem[]) => {},
 
-  getUsers: (): UserProfile[] => safeGet(KEYS.USERS, initialUsers),
-  saveUsers: (u: UserProfile[]) => safeSet(KEYS.USERS, u),
+  getAuditLogs: (): AuditLogItem[] => initialAuditLogs,
+  saveAuditLogs: (_logs: AuditLogItem[]) => {},
 
-  getInvitations: (): InvitationRecord[] => safeGet(KEYS.INVITATIONS, initialInvitations),
-  saveInvitations: (inv: InvitationRecord[]) => safeSet(KEYS.INVITATIONS, inv),
+  getClients: (): ClientAccount[] => initialClients,
+  saveClients: (_c: ClientAccount[]) => {},
 
-  getAuditLogs: (): AuditLogItem[] => safeGet(KEYS.AUDIT_LOGS, initialAuditLogs),
-  saveAuditLogs: (logs: AuditLogItem[]) => safeSet(KEYS.AUDIT_LOGS, logs),
+  getProjects: (): ProjectItem[] => initialProjects,
+  saveProjects: (_p: ProjectItem[]) => {},
 
-  getClients: (): ClientAccount[] => safeGet(KEYS.CLIENTS, initialClients),
-  saveClients: (c: ClientAccount[]) => safeSet(KEYS.CLIENTS, c),
+  getTasks: (): TaskItem[] => initialTasks,
+  saveTasks: (_t: TaskItem[]) => {},
 
-  getProjects: (): ProjectItem[] => safeGet(KEYS.PROJECTS, initialProjects),
-  saveProjects: (p: ProjectItem[]) => safeSet(KEYS.PROJECTS, p),
+  getNotifications: (): NotificationItem[] => initialNotifications,
+  saveNotifications: (_n: NotificationItem[]) => {},
 
-  getTasks: (): TaskItem[] => safeGet(KEYS.TASKS, initialTasks),
-  saveTasks: (t: TaskItem[]) => safeSet(KEYS.TASKS, t),
+  getInvoices: (): BillingInvoice[] => initialInvoices,
+  saveInvoices: (_i: BillingInvoice[]) => {},
 
-  getNotifications: (): NotificationItem[] => safeGet(KEYS.NOTIFICATIONS, initialNotifications),
-  saveNotifications: (n: NotificationItem[]) => safeSet(KEYS.NOTIFICATIONS, n),
+  getSupportTickets: (): SupportTicket[] => initialSupportTickets,
+  saveSupportTickets: (_st: SupportTicket[]) => {},
 
-  getInvoices: (): BillingInvoice[] => safeGet(KEYS.INVOICES, initialInvoices),
-  saveInvoices: (i: BillingInvoice[]) => safeSet(KEYS.INVOICES, i),
+  getBlogArticles: (): BlogArticle[] => initialBlogArticles,
+  saveBlogArticles: (_b: BlogArticle[]) => {},
 
-  getSupportTickets: (): SupportTicket[] => safeGet(KEYS.SUPPORT_TICKETS, initialSupportTickets),
-  saveSupportTickets: (st: SupportTicket[]) => safeSet(KEYS.SUPPORT_TICKETS, st),
-
-  getBlogArticles: (): BlogArticle[] => safeGet(KEYS.BLOG_ARTICLES, initialBlogArticles),
-  saveBlogArticles: (b: BlogArticle[]) => safeSet(KEYS.BLOG_ARTICLES, b),
-
-  getFiles: (): FileAsset[] => safeGet(KEYS.FILES, initialFiles),
-  saveFiles: (f: FileAsset[]) => safeSet(KEYS.FILES, f),
+  getFiles: (): FileAsset[] => initialFiles,
+  saveFiles: (_f: FileAsset[]) => {},
 
   getAboutContent: (): AboutContentConfig => {
     const raw = safeGet<AboutContentConfig>(KEYS.ABOUT, initialAboutContent);
@@ -183,13 +186,21 @@ export const companyStorageService = {
   },
   saveAboutContent: (a: AboutContentConfig) => safeSet(KEYS.ABOUT, a),
 
-  getCurrentUser: (): UserProfile | null => safeGet<UserProfile | null>(KEYS.CURRENT_USER, null),
-  saveCurrentUser: (user: UserProfile | null) => safeSet(KEYS.CURRENT_USER, user),
+  clearLegacyAuthStorage: () => {
+    try {
+      for (const k of LEGACY_AUTH_KEYS) {
+        localStorage.removeItem(k);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  },
 
   getTheme: (): 'light' | 'dark' => safeGet(KEYS.THEME, 'light'),
   saveTheme: (t: 'light' | 'dark') => safeSet(KEYS.THEME, t),
 
   clearAll: () => {
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+    LEGACY_AUTH_KEYS.forEach((k) => localStorage.removeItem(k));
   }
 };

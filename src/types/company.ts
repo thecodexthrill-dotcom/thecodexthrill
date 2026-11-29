@@ -143,23 +143,31 @@ export interface UserProfile {
   fullName: string;
   username?: string;
   role: UserRole;
+  isSuperAdmin?: boolean;
+  platformRoles?: string[];
+  orgRoles?: string[];
   orgId?: string;
   orgName?: string;
   mfaRequired: boolean;
   mfaVerified: boolean;
   mfaLevel: MfaLevel;
+  hasVerifiedTotp?: boolean;
   avatarUrl?: string;
   createdAt: string;
   createdFormatted?: string;
   lastLogin?: string;
-  accountType?: 'Verified Account' | 'Test Artifact' | 'Pending Verification';
+  accountType?: 'Verified Account' | 'Test Artifact' | 'Pending Verification' | 'Unassigned Account';
   rolesAndOrganizations?: string;
-  accessState?: 'Protected Owner' | 'Active Access' | 'Pending Verification' | 'Revoked';
-  mfaStatus?: 'Verified TOTP (1)' | 'No Factor Enrolled';
+  accessState?: 'Protected Owner' | 'Active Access' | 'Pending Verification' | 'Revoked' | 'No Workspace Role';
+  mfaStatus?: 'Verified TOTP (1)' | 'Unverified Factor' | 'No Factor Enrolled' | 'Unavailable';
   sessionStatus?: 'Session: AAL2 Verified' | 'Standard';
   emailConfirmed?: boolean;
   inviteStatus?: string;
   hasOrgRecords?: boolean;
+  canRevokeAccess?: boolean;
+  canRestoreAccess?: boolean;
+  canPermanentlyDelete?: boolean;
+  permanentDeleteBlockReason?: string | null;
   revoked?: boolean;
 }
 
@@ -406,6 +414,26 @@ export interface OfficeHubConfig {
   mathuraEmail?: string;
   mathuraHours?: string;
   mathuraTags?: string[];
+}
+
+export interface WorkspaceTelemetry {
+  dbLatencyMs: number;
+  measuredAt: string;
+  activeClientsCount: number;
+  activeProjectsCount: number;
+  avgProjectProgress: number;
+  taskCompletionRate: number;
+  totalRevenueCollected: number;
+  pendingRevenue: number;
+  supportSlaPct: number | null;
+  avgTicketResolutionHours: number | null;
+  criticalOpenTicketsCount: number;
+  publishedBlogCount: number;
+  publishedPortfolioCount: number;
+  publishedServicesCount: number;
+  totalFilesCount: number;
+  totalAuditEventsCount: number;
+  superAdminEmail: string;
 }
 
 export interface AboutContentConfig {

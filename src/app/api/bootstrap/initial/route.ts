@@ -28,8 +28,12 @@ export async function POST(request: NextRequest) {
   }
   const parsed = z.object({ email: z.string().trim().email().max(320) }).safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "A valid owner-approved email is required." }, { status: 400 });
-  const configuredOwnerEmail = process.env.OWNER_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
-  if (configuredOwnerEmail !== "priyanshugautamji0001@gmail.com" || parsed.data.email.toLowerCase() !== configuredOwnerEmail) {
+  const ownerEnv = z.string().trim().email().max(320).safeParse(process.env.OWNER_SUPER_ADMIN_EMAIL);
+  if (!ownerEnv.success) {
+    return NextResponse.json({ error: "Set OWNER_SUPER_ADMIN_EMAIL to the designated Owner identity." }, { status: 503 });
+  }
+  const configuredOwnerEmail = ownerEnv.data.toLowerCase();
+  if (parsed.data.email.toLowerCase() !== configuredOwnerEmail) {
     return NextResponse.json({ error: "The requested account does not match the designated Owner identity." }, { status: 403 });
   }
 

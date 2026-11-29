@@ -38,13 +38,26 @@ export function resolveAppOrigin(localFallback?: string): URL | null {
     }
   } else if (isProduction) {
     const appBaseUrl = process.env.APP_BASE_URL;
-    if (!appBaseUrl) return null;
-    try {
-      if (new URL(appBaseUrl).origin !== SITE_ORIGIN) return null;
-    } catch {
+    if (appBaseUrl) {
+      try {
+        if (new URL(appBaseUrl).origin !== SITE_ORIGIN) return null;
+      } catch {
+        return null;
+      }
+      configuredOrigin = SITE_ORIGIN;
+    } else if (localFallback) {
+      try {
+        if (new URL(localFallback).origin === SITE_ORIGIN) {
+          configuredOrigin = SITE_ORIGIN;
+        } else {
+          return null;
+        }
+      } catch {
+        return null;
+      }
+    } else {
       return null;
     }
-    configuredOrigin = SITE_ORIGIN;
   } else {
     configuredOrigin = process.env.APP_BASE_URL || localFallback || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:3000" : undefined);
   }

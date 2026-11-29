@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { CompanyProvider, useCompany } from '@/context/CompanyContext';
 import { supabase } from '@/services/supabaseStorageService';
 import { Navbar } from '@/components/layout/Navbar';
@@ -26,6 +27,7 @@ interface TheCodexThrillAppProps {
 
 const AppContent: React.FC<{ forcedTab?: NavigationTab; children?: React.ReactNode }> = ({ forcedTab, children }) => {
   const { currentTab, setCurrentTab, toastMessage } = useCompany();
+  const pathname = usePathname() || '/';
 
   useEffect(() => {
     if (forcedTab && forcedTab !== currentTab) {
@@ -67,7 +69,19 @@ const AppContent: React.FC<{ forcedTab?: NavigationTab; children?: React.ReactNo
     };
   }, []);
 
-  const isDashboardEnvironment = currentTab === 'admin' || currentTab === 'portal' || (typeof window !== 'undefined' && (window.location.pathname === '/reset-password' || window.location.pathname === '/invite/accept'));
+  const isAuthUtilityRoute =
+    pathname === '/reset-password' ||
+    pathname.startsWith('/invite/accept') ||
+    pathname.startsWith('/mfa') ||
+    pathname.startsWith('/bootstrap') ||
+    pathname === '/access-denied' ||
+    pathname === '/access-pending' ||
+    pathname === '/setup-required';
+
+  const isDashboardEnvironment =
+    currentTab === 'admin' ||
+    currentTab === 'portal' ||
+    isAuthUtilityRoute;
 
   const renderActiveTab = () => {
     if (children) return children;

@@ -13,13 +13,17 @@ export const supabase =
     ? createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : createSupabaseJsClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+export interface CloudSaveResult {
+  ok: boolean;
+  error?: string;
+}
+
 export const supabaseStorageService = {
   /**
-   * Fetch all CMS pages from cloud in a single query
+   * Fetch all permitted CMS modules from cloud in a single query
    */
   async fetchAllModulesFromCloud(): Promise<Record<string, any>> {
     try {
-      // 1. Try Next.js API route first
       const res = await fetch("/api/cms", {
         headers: { Accept: "application/json" },
         cache: "no-store",
@@ -29,20 +33,23 @@ export const supabaseStorageService = {
         if (json.pages) return json.pages;
       }
     } catch {
-      // Fallback
+      // Fallback to direct anon SELECT for published public CMS rows
     }
 
     try {
-      // 2. Fallback to direct Supabase select (anon key has SELECT on cms_pages)
       const { data, error } = await supabase
         .from("cms_pages")
-        .select("slug, content");
+        .select("slug, content")
+        .eq("status", "published");
 
       if (!error && data) {
         const result: Record<string, any> = {};
         for (const item of data) {
           try {
-            result[item.slug] = typeof item.content === "string" ? JSON.parse(item.content) : item.content;
+            result[item.slug] =
+              typeof item.content === "string"
+                ? JSON.parse(item.content)
+                : item.content;
           } catch {
             result[item.slug] = item.content;
           }
@@ -57,9 +64,13 @@ export const supabaseStorageService = {
   },
 
   /**
-   * Persist a module to Supabase Cloud
+   * Persist a module to Supabase Cloud (requires Super Admin + AAL2 on server)
    */
-  async saveModuleToCloud(slug: string, title: string, content: any): Promise<boolean> {
+  async saveModuleToCloud(
+    slug: string,
+    title: string,
+    content: any,
+  ): Promise<CloudSaveResult> {
     try {
       const res = await fetch("/api/cms", {
         method: "POST",
@@ -71,13 +82,24 @@ export const supabaseStorageService = {
       });
 
       if (res.ok) {
-        return true;
+        return { ok: true };
       }
-    } catch {
-      // network fallback
-    }
 
-    return false;
+      const payload = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        error:
+          typeof payload?.error === "string"
+            ? payload.error
+            : `Cloud save failed (HTTP ${res.status}).`,
+      };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error ? err.message : "Network error while saving to Supabase.",
+      };
+    }
   },
 
   /**
@@ -94,13 +116,16 @@ export const supabaseStorageService = {
             const record = payload.new as any;
             if (record && record.slug && record.content) {
               try {
-                const parsed = typeof record.content === "string" ? JSON.parse(record.content) : record.content;
+                const parsed =
+                  typeof record.content === "string"
+                    ? JSON.parse(record.content)
+                    : record.content;
                 onUpdate(record.slug, parsed);
               } catch (e) {
                 console.error("[Supabase Realtime] Parse error:", e);
               }
             }
-          }
+          },
         )
         .subscribe();
 

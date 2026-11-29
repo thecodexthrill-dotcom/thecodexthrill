@@ -155,12 +155,14 @@ export const AdminPage: React.FC = () => {
     addFile,
     deleteFile,
     users,
-    addUser,
-    updateUser,
+    usersLoading,
+    refreshAdminUsers,
     deleteUser,
     updateUserRole,
     invitations,
     createInvitation,
+    revokeInvitation,
+    resendInvitation,
     auditLogs,
     resetToDefaults,
     setCurrentTab,
@@ -591,11 +593,13 @@ export const AdminPage: React.FC = () => {
     setFileName('');
   };
 
-  const handleSendInvite = (e: React.FormEvent) => {
+  const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail) return;
-    createInvitation(inviteEmail, inviteRole);
-    setInviteEmail('');
+    const ok = await createInvitation(inviteEmail, inviteRole);
+    if (ok) {
+      setInviteEmail('');
+    }
   };
 
   const handleCreateSlide = (e: React.FormEvent) => {
@@ -2683,15 +2687,19 @@ export const AdminPage: React.FC = () => {
                 {/* Summary Count Row */}
                 <div className="flex items-center justify-between text-xs font-mono text-[#8c897f] px-1">
                   <span>
-                    Showing {filteredTeamUsers.length} of {filteredTeamUsers.length} matching accounts (total {users.length} in Supabase Auth)
+                    {usersLoading
+                      ? 'Loading Supabase Auth & RBAC directory...'
+                      : `Showing ${filteredTeamUsers.length} matching accounts (total ${users.length} in Supabase Auth)`}
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    <span>Rows:</span>
-                    <select className="px-2 py-0.5 rounded bg-white dark:bg-[#141719] border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono">
-                      <option value="10">10</option>
-                      <option value="25">25</option>
-                      <option value="50">50</option>
-                    </select>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void refreshAdminUsers()}
+                      className="px-2.5 py-1 rounded bg-white dark:bg-[#141719] border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono hover:border-[#dfb15b] flex items-center gap-1"
+                    >
+                      <RefreshCw size={11} className={usersLoading ? 'animate-spin' : ''} />
+                      <span>Sync Supabase</span>
+                    </button>
                   </div>
                 </div>
 
@@ -2712,9 +2720,13 @@ export const AdminPage: React.FC = () => {
                       {filteredTeamUsers.map((usr) => {
                         const username = usr.username || usr.email.split('@')[0];
                         const createdFormatted = usr.createdFormatted || usr.createdAt;
-                        const lastLogin = usr.lastLogin || (usr.role === 'Super Admin' ? '11/22/2026 08:44 PM' : 'Never signed in');
-                        const isProtected = usr.role === 'Super Admin' || usr.email === settings.superAdminEmail;
-                        const draftRole = userRoleDrafts[usr.id] ?? usr.role;
+                        const lastLogin = usr.lastLogin || 'Never signed in';
+                        const isProtected = Boolean(usr.isSuperAdmin || usr.role === 'Super Admin');
+                        const draftRole = userRoleDrafts[usr.id] ?? (
+                          ['Platform Admin', 'Developer', 'Support Staff'].includes(usr.role)
+                            ? usr.role
+                            : 'No platform role'
+                        );
 
                         return (
                           <tr key={usr.id} className="hover:bg-[#fcfbf8] dark:hover:bg-[#141719] transition-colors">
@@ -2840,15 +2852,10 @@ export const AdminPage: React.FC = () => {
                                       <option value="Platform Admin">Platform Admin</option>
                                       <option value="Developer">Developer</option>
                                       <option value="Support Staff">Support Staff</option>
-                                      <option value="Organization Owner">Organization Owner</option>
-                                      <option value="Project Manager">Project Manager</option>
                                     </select>
                                     {isSuperAdmin && (
                                       <button
-                                        onClick={() => {
-                                          updateUserRole(usr.id, draftRole);
-                                          showToast(`Role updated for ${username}`);
-                                        }}
+                                        onClick={() => void updateUserRole(usr.id, draftRole)}
                                         className="px-2.5 py-1 rounded bg-white dark:bg-[#1a1f23] hover:bg-[#ece8de] dark:hover:bg-[#252b30] border border-[#dfdbcf] dark:border-[#282d30] text-[11px] font-mono font-bold text-[#171714] dark:text-[#f5f4f0]"
                                       >
                                         Save
@@ -2876,16 +2883,26 @@ export const AdminPage: React.FC = () => {
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {isSuperAdmin && (
                                       <button
-                                        onClick={() => revokeUserAccess(usr.id)}
+                                        onClick={() => void revokeUserAccess(usr.id, usr.accessState === 'Revoked')}
                                         className="px-3 py-1 rounded bg-white dark:bg-[#141719] hover:bg-[#ece8de] dark:hover:bg-[#1a1f23] border border-[#dfdbcf] dark:border-[#282d30] text-[11px] font-mono text-[#171714] dark:text-[#f5f4f0] font-medium transition-colors"
                                       >
                                         {usr.accessState === 'Revoked' ? 'Restore Access' : 'Revoke Access'}
                                       </button>
                                     )}
 
-                                    {isSuperAdmin && !usr.hasOrgRecords && (
+                                    {isSuperAdmin && !usr.hasOrgRecords && (usr.canPermanentlyDelete ?? true) && (
                                       <button
-                                        onClick={() => deleteUser(usr.id)}
+                                        onClick={() => {
+                                          const expectedPhrase = `DELETE ${usr.email}`;
+                                          const entered = window.prompt(
+                                            `Permanent Supabase Auth deletion cannot be undone.\nType "${expectedPhrase}" to permanently delete ${usr.email}:`,
+                                          );
+                                          if (entered === expectedPhrase) {
+                                            void deleteUser(usr.id, usr.email, entered);
+                                          } else if (entered !== null) {
+                                            showToast('Deletion cancelled: confirmation phrase did not match.');
+                                          }
+                                        }}
                                         className="px-3 py-1 rounded bg-white dark:bg-[#141719] hover:bg-rose-500/10 border border-rose-300 dark:border-rose-900/50 text-[11px] font-mono text-rose-600 dark:text-rose-400 font-medium transition-colors"
                                       >
                                         Delete User
@@ -3627,13 +3644,67 @@ export const AdminPage: React.FC = () => {
                       <option value="Platform Admin">Platform Admin</option>
                       <option value="Developer">Developer</option>
                       <option value="Support Staff">Support Staff</option>
-                      <option value="Organization Owner">Organization Owner</option>
-                      <option value="Project Manager">Project Manager</option>
                     </select>
                     <button type="submit" className="px-4 py-2 bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] font-bold text-xs font-mono rounded-lg shadow-sm">
-                      Generate Token
+                      Send Supabase Invite
                     </button>
                   </form>
+                </div>
+              )}
+
+              {/* Active & Historical Invitations */}
+              {invitations.length > 0 && (
+                <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+                  <div className="px-4 py-3 border-b border-[#e5e2d8] dark:border-[#22262a] flex items-center justify-between">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[#8c897f] font-bold">
+                      Platform Invitations ({invitations.length})
+                    </span>
+                  </div>
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
+                        <th className="p-3">Email</th>
+                        <th className="p-3">Role</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Expires</th>
+                        <th className="p-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e5e2d8] dark:divide-[#22262a]">
+                      {invitations.map((inv) => (
+                        <tr key={inv.id}>
+                          <td className="p-3 font-mono">{inv.email}</td>
+                          <td className="p-3 font-mono">{inv.role}</td>
+                          <td className="p-3 font-mono uppercase text-[10px]">{inv.status}</td>
+                          <td className="p-3 font-mono text-[11px] text-[#8c897f]">{inv.expiresAt}</td>
+                          <td className="p-3 text-right">
+                            {isSuperAdmin && (
+                              <div className="flex items-center justify-end gap-2">
+                                {(inv.status === 'pending' || inv.status === 'expired') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void resendInvitation(inv.id)}
+                                    className="px-2 py-1 rounded bg-[#ece8de] dark:bg-[#181b1d] text-[11px] font-mono hover:text-[#c59836]"
+                                  >
+                                    Resend
+                                  </button>
+                                )}
+                                {inv.status === 'pending' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void revokeInvitation(inv.id)}
+                                    className="px-2 py-1 rounded bg-rose-500/10 text-rose-500 text-[11px] font-mono"
+                                  >
+                                    Revoke
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
 
@@ -3664,26 +3735,39 @@ export const AdminPage: React.FC = () => {
                         <td className="p-3.5 text-[#5e5d56] dark:text-[#8e908f] font-mono text-xs">{usr.orgName || 'Global Platform'}</td>
                         <td className="p-3.5 font-mono"><span className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">{usr.mfaVerified ? 'AAL2 Verified' : 'Standard'}</span></td>
                         <td className="p-3.5 text-right">
-                          {isSuperAdmin && usr.role !== 'Super Admin' ? (
+                          {isSuperAdmin && !usr.isSuperAdmin && usr.role !== 'Super Admin' ? (
                             <div className="flex items-center justify-end gap-2">
                               <select
-                                value={usr.role}
-                                onChange={(e) => updateUserRole(usr.id, e.target.value as any)}
+                                value={
+                                  ['Platform Admin', 'Developer', 'Support Staff'].includes(usr.role)
+                                    ? usr.role
+                                    : 'No platform role'
+                                }
+                                onChange={(e) => void updateUserRole(usr.id, e.target.value as any)}
                                 className="px-2 py-1 rounded bg-[#ece8de] dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#262a2d] text-[11px] font-mono"
                               >
+                                <option value="No platform role">No platform role</option>
                                 <option value="Platform Admin">Platform Admin</option>
                                 <option value="Developer">Developer</option>
                                 <option value="Support Staff">Support Staff</option>
-                                <option value="Organization Owner">Organization Owner</option>
-                                <option value="Project Manager">Project Manager</option>
                               </select>
-                              <button
-                                onClick={() => deleteUser(usr.id)}
-                                className="p-1 text-[#8c897f] hover:text-rose-500 rounded"
-                                title="Delete user identity"
-                              >
-                                <Trash2 size={13} />
-                              </button>
+                              {!usr.hasOrgRecords && (usr.canPermanentlyDelete ?? true) && (
+                                <button
+                                  onClick={() => {
+                                    const expectedPhrase = `DELETE ${usr.email}`;
+                                    const entered = window.prompt(
+                                      `Type "${expectedPhrase}" to permanently delete ${usr.email}:`,
+                                    );
+                                    if (entered === expectedPhrase) {
+                                      void deleteUser(usr.id, usr.email, entered);
+                                    }
+                                  }}
+                                  className="p-1 text-[#8c897f] hover:text-rose-500 rounded"
+                                  title="Delete user identity"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
                             </div>
                           ) : (
                             <span className="text-[10px] font-mono text-[#8c897f]">Protected</span>
@@ -3868,7 +3952,7 @@ export const AdminPage: React.FC = () => {
                     <input
                       type="text"
                       disabled
-                      value={settings.superAdminEmail}
+                      value={settings.superAdminEmail || (isSuperAdmin ? currentUser?.email : '') || 'Singleton DB Owner'}
                       className="w-full px-3 py-2 bg-[#ece8de] dark:bg-[#1c2022] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono text-[#8c897f]"
                     />
                   </div>
@@ -6314,28 +6398,19 @@ export const AdminPage: React.FC = () => {
               <button onClick={() => setNewUserModalOpen(false)} className="text-[#8c897f]"><X size={16} /></button>
             </div>
 
-            <form onSubmit={(e) => {
+            <form onSubmit={async (e) => {
               e.preventDefault();
-              createInvitation(newUserEmail, newUserRole);
-              addUser({
-                fullName: newUserFullName,
-                email: newUserEmail,
-                role: newUserRole,
-                orgName: 'Global Platform',
-                mfaRequired: true,
-                mfaVerified: false,
-                mfaLevel: 'aal2'
-              });
-              setNewUserModalOpen(false);
-              setNewUserFullName('');
-              setNewUserEmail('');
-              showToast(`Invitation created for ${newUserEmail}. User will set their own private password.`);
+              const ok = await createInvitation(newUserEmail, newUserRole);
+              if (ok) {
+                setNewUserModalOpen(false);
+                setNewUserFullName('');
+                setNewUserEmail('');
+              }
             }} className="space-y-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Full Name *</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Candidate Name (Optional)</label>
                 <input
                   type="text"
-                  required
                   value={newUserFullName}
                   onChange={(e) => setNewUserFullName(e.target.value)}
                   placeholder="e.g. Alex Rivera"
@@ -6356,7 +6431,7 @@ export const AdminPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Role Permission</label>
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Platform Role Permission</label>
                 <select
                   value={newUserRole}
                   onChange={(e) => setNewUserRole(e.target.value as any)}
@@ -6365,8 +6440,6 @@ export const AdminPage: React.FC = () => {
                   <option value="Platform Admin">Platform Admin</option>
                   <option value="Developer">Developer</option>
                   <option value="Support Staff">Support Staff</option>
-                  <option value="Organization Owner">Organization Owner</option>
-                  <option value="Project Manager">Project Manager</option>
                 </select>
               </div>
 

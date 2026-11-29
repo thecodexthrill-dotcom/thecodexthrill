@@ -19,13 +19,19 @@ const privilegedRoles = new Set<WorkspaceRole>([
 
 const adminSectionRoles: Record<string, WorkspaceRole[]> = {
   overview: ["super_admin", "platform_admin", "developer", "support_staff"],
+  dashboard: ["super_admin", "platform_admin", "developer", "support_staff"],
   leads: ["super_admin", "platform_admin"],
   clients: ["super_admin", "platform_admin"],
   projects: ["super_admin", "platform_admin", "developer"],
   tasks: ["super_admin", "platform_admin", "developer"],
   team: ["super_admin", "platform_admin"],
   roles: ["super_admin", "platform_admin"],
+  users: ["super_admin", "platform_admin"],
   content: ["super_admin", "platform_admin", "developer"],
+  hero: ["super_admin", "platform_admin", "developer"],
+  megamenu: ["super_admin", "platform_admin", "developer"],
+  services: ["super_admin", "platform_admin", "developer"],
+  verify: ["super_admin", "platform_admin", "developer"],
   blog: ["super_admin", "platform_admin", "developer"],
   portfolio: ["super_admin", "platform_admin", "developer"],
   cms: ["super_admin", "platform_admin", "developer"],
@@ -35,7 +41,9 @@ const adminSectionRoles: Record<string, WorkspaceRole[]> = {
   analytics: ["super_admin", "platform_admin"],
   notifications: ["super_admin", "platform_admin", "developer", "support_staff"],
   settings: ["super_admin", "platform_admin"],
+  audit: ["super_admin"],
   "audit-logs": ["super_admin"],
+  database: ["super_admin"],
 };
 
 const portalSectionRoles: Record<string, WorkspaceRole[]> = {

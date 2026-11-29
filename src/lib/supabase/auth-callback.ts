@@ -1,6 +1,6 @@
 export type AuthOtpType = "invite" | "recovery" | "email" | "magiclink";
 
-const safeDestinations = new Set(["/reset-password", "/invite/accept"]);
+const safeDestinations = new Set(["/reset-password", "/invite/accept", "/auth/continue", "/login"]);
 const supportedOtpTypes = new Set<AuthOtpType>(["invite", "recovery", "email", "magiclink"]);
 
 export function parseAuthCallbackParams(searchParams: URLSearchParams) {

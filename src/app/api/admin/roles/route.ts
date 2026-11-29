@@ -1,61 +1,92 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { z } from "zod";
+import { requireAdminApiContext } from "@/lib/supabase/api-auth";
+
+export const dynamic = "force-dynamic";
+
+const UI_TO_DB_ROLE: Record<string, "platform_admin" | "developer" | "support_staff" | null> = {
+  "Platform Admin": "platform_admin",
+  platform_admin: "platform_admin",
+  Developer: "developer",
+  developer: "developer",
+  "Support Staff": "support_staff",
+  support_staff: "support_staff",
+  "No platform role": null,
+  "": null,
+};
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAdminApiContext({
+    allowedPlatformRoles: ["platform_admin"],
+    requireAal2: true,
+  });
+  if (!auth.ok) return auth.response;
+
+  const { ctx, supabase } = auth;
+
+  let body: unknown;
   try {
-    const body = await request.json();
-    const { userId, email, role, action } = body || {};
-
-    if (!userId && !email) {
-      return NextResponse.json({ error: "User ID or email is required" }, { status: 400 });
-    }
-
-    const supabase = createAdminClient();
-
-    // Map UI role to database role
-    const dbRoleMap: Record<string, string> = {
-      "Super Admin": "super_admin",
-      "Platform Admin": "platform_admin",
-      "Developer": "developer",
-      "Support Staff": "support_staff",
-      "Organization Owner": "organization_owner",
-      "Organization Admin": "organization_admin",
-      "Project Manager": "project_manager",
-      "Client Member": "client_member",
-      "Customer": "customer",
-    };
-
-    const targetDbRole = dbRoleMap[role] || role;
-
-    // If userId provided, update metadata and platform_role_assignments
-    if (userId) {
-      await supabase.auth.admin.updateUserById(userId, {
-        user_metadata: { role: targetDbRole },
-      });
-
-      if (action === "revoke") {
-        await supabase
-          .from("platform_role_assignments")
-          .update({ revoked_at: new Date().toISOString() })
-          .eq("user_id", userId);
-      } else if (["platform_admin", "developer", "support_staff"].includes(targetDbRole)) {
-        await supabase.from("platform_role_assignments").upsert(
-          {
-            user_id: userId,
-            role: targetDbRole,
-            assigned_at: new Date().toISOString(),
-            revoked_at: null,
-          },
-          { onConflict: "user_id,role" }
-        );
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: `Role ${role} updated in database for user`,
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update role" }, { status: 500 });
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
+
+  const parsed = z
+    .object({
+      userId: z.string().uuid(),
+      role: z.string().trim(),
+    })
+    .safeParse(body);
+
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Valid user UUID and role selection are required." },
+      { status: 400 },
+    );
+  }
+
+  if (parsed.data.role === "Super Admin" || parsed.data.role === "super_admin") {
+    return NextResponse.json(
+      { error: "Super Admin is a singleton database designation and cannot be assigned here." },
+      { status: 403 },
+    );
+  }
+
+  if (!(parsed.data.role in UI_TO_DB_ROLE)) {
+    return NextResponse.json(
+      { error: "Unsupported platform role selection." },
+      { status: 400 },
+    );
+  }
+
+  const targetDbRole = UI_TO_DB_ROLE[parsed.data.role];
+  if (targetDbRole === "platform_admin" && !ctx.isSuperAdmin) {
+    return NextResponse.json(
+      { error: "Only the singleton Super Admin may assign the Platform Admin role." },
+      { status: 403 },
+    );
+  }
+
+  const { error } = await supabase.rpc("set_platform_role", {
+    p_user_id: parsed.data.userId,
+    p_role: targetDbRole,
+  });
+
+  if (error) {
+    return NextResponse.json(
+      {
+        error:
+          error.message ||
+          "Role update rejected by database policy. Ensure target user is confirmed and invited.",
+      },
+      { status: 400 },
+    );
+  }
+
+  return NextResponse.json({
+    success: true,
+    message: targetDbRole
+      ? `Platform role updated to ${parsed.data.role}.`
+      : "Platform role access revoked.",
+  });
 }

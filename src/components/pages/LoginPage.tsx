@@ -21,7 +21,6 @@ export const LoginPage: React.FC = () => {
     loginWithPassword, 
     loginWithOAuth, 
     registerClientAccount, 
-    acceptInvitation,
     requestPasswordReset,
     setCurrentTab,
     showToast 
@@ -45,9 +44,8 @@ export const LoginPage: React.FC = () => {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
 
-  // Invitation token state
-  const [inviteToken, setInviteToken] = useState('');
-  const [invitePassword, setInvitePassword] = useState('');
+  // Invitation state
+  const [inviteInfoMsg, setInviteInfoMsg] = useState('');
 
   // Forgot password
   const [forgotSent, setForgotSent] = useState(false);
@@ -59,10 +57,14 @@ export const LoginPage: React.FC = () => {
       const authError = params.get('auth');
       if (authError === 'link-invalid') {
         setErrorMsg('Authentication link was invalid or already used. If signing in with Google, please try again or ensure your session is active.');
+      } else if (authError === 'used') {
+        setErrorMsg('This authentication or invitation link has already been used. Sign in with your email/password or Google account.');
       } else if (authError === 'expired') {
         setErrorMsg('The session or recovery link has expired. Please request a fresh recovery link.');
       } else if (authError === 'session-unavailable') {
         setErrorMsg('Session could not be established. Please try signing in again.');
+      } else if (authError === 'logout-error') {
+        setErrorMsg('Sign-out encountered an error. Please clear your session and sign in again.');
       }
     }
   }, []);
@@ -109,28 +111,12 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleInviteSubmit = async (e: React.FormEvent) => {
+  const handleInviteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!inviteToken) {
-      setErrorMsg('Please enter your invitation token.');
-      return;
-    }
-    if (!invitePassword || invitePassword.length < 8) {
-      setErrorMsg('Please enter a secure password (at least 8 characters) for your new account.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const ok = await acceptInvitation(inviteToken, invitePassword);
-      if (!ok) {
-        setErrorMsg('Invalid, expired, or already used invitation token.');
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to accept invitation.');
-    } finally {
-      setLoading(false);
-    }
+    setInviteInfoMsg(
+      'Platform invitations are verified cryptographically through the single-use email link sent by the Super Admin. Click the invitation link in your inbox (or request a resend from your administrator) to activate your account at /invite/accept.'
+    );
   };
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
@@ -490,50 +476,29 @@ export const LoginPage: React.FC = () => {
         {/* MODE 3: ACCEPT INVITATION */}
         {authMode === 'invite' && (
           <form onSubmit={handleInviteSubmit} className="space-y-4">
-            <div className="p-3 bg-[#f8f7f4] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] rounded-xl text-xs text-[#68675f] dark:text-[#b4b2aa] flex items-start gap-2.5">
+            <div className="p-3.5 bg-[#f8f7f4] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] rounded-xl text-xs text-[#68675f] dark:text-[#b4b2aa] flex items-start gap-2.5">
               <ShieldCheck size={16} className="text-[#dfb15b] shrink-0 mt-0.5" />
-              <p>
-                Platform administrative roles are invitation-only. Enter the single-use token sent to your email by Super Admin.
-              </p>
+              <div className="space-y-1.5">
+                <p>
+                  Platform administrative and client organization roles are invitation-only and verified directly via Supabase Auth.
+                </p>
+                <p className="text-[11px] font-mono text-[#85857e]">
+                  Open the single-use invitation link dispatched to your email inbox (expires after 1 hour) to verify your identity, set a password, and enroll TOTP MFA.
+                </p>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-mono uppercase text-[#68675f] dark:text-[#85857e] mb-1">
-                Single-Use Invitation Token *
-              </label>
-              <input
-                type="text"
-                required
-                value={inviteToken}
-                onChange={(e) => setInviteToken(e.target.value)}
-                placeholder="e.g. tct-inv-a89e1b4c"
-                className="w-full px-3.5 py-2.5 bg-[#f8f7f4] dark:bg-[#080909] border border-[#dfddd4] dark:border-[#282a29] rounded-xl text-xs font-mono text-[#dfb15b] focus:border-[#dfb15b] focus:outline-none"
-              />
-              <p className="text-[10px] text-[#68675f] dark:text-[#85857e] mt-1 font-mono">
-                Tokens expire 1 hour after issuance.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono uppercase text-[#68675f] dark:text-[#85857e] mb-1">
-                Set Account Password
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={invitePassword}
-                onChange={(e) => setInvitePassword(e.target.value)}
-                placeholder="Choose a strong password"
-                className="w-full px-3.5 py-2.5 bg-[#f8f7f4] dark:bg-[#080909] border border-[#dfddd4] dark:border-[#282a29] rounded-xl text-xs text-[#171714] dark:text-[#f5f4f0] focus:border-[#dfb15b] focus:outline-none"
-              />
-            </div>
+            {inviteInfoMsg && (
+              <div className="p-3 rounded-lg bg-[#dfb15b]/10 border border-[#dfb15b]/30 text-xs text-[#dfb15b]">
+                {inviteInfoMsg}
+              </div>
+            )}
 
             <button
               type="submit"
               className="w-full py-3 bg-[#dfb15b] hover:bg-[#f4cc82] text-[#080909] font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 font-mono uppercase tracking-wider shadow-gold-subtle mt-2"
             >
-              <span>Verify Token & Activate Account</span>
+              <span>How Invitation Verification Works</span>
               <ArrowRight size={14} />
             </button>
           </form>

@@ -1,94 +1,119 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  COMPANY_OFFICIAL_GMAIL,
+  SUPER_ADMIN_GMAIL,
+} from "@/services/leadEmailService";
 
-const SUPER_ADMIN_GMAIL = "priyanshugautamji0001@gmail.com";
-const COMPANY_OFFICIAL_GMAIL = "thecodexthrill@gmail.com";
+const inboundLeadSchema = z.object({
+  id: z.string().optional(),
+  clientName: z.string().trim().min(1).max(160),
+  email: z.string().trim().email().max(320),
+  phone: z.string().trim().max(80).optional(),
+  company: z.string().trim().max(160).optional(),
+  serviceInterested: z.string().trim().max(200).optional(),
+  budgetRange: z.string().trim().max(120).optional(),
+  timeline: z.string().trim().max(120).optional(),
+  message: z.string().trim().max(10000).optional(),
+  submittedAt: z.string().optional(),
+});
 
 export async function POST(request: NextRequest) {
   try {
-    const lead = await request.json();
-
-    if (!lead || !lead.clientName || !lead.email) {
-      return NextResponse.json({ error: "clientName and email are required" }, { status: 400 });
+    const rawBody = await request.json().catch(() => null);
+    const parsed = inboundLeadSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Valid clientName and email are required." },
+        { status: 400 },
+      );
     }
 
-    const leadRecord = {
-      id: lead.id || `lead-${Date.now()}`,
-      clientName: lead.clientName,
-      email: lead.email,
-      phone: lead.phone || "Not provided",
-      company: lead.company || "Not provided",
-      serviceInterested: lead.serviceInterested || "General Inquiry",
-      budgetRange: lead.budgetRange || "Flexible",
-      timeline: lead.timeline || "Immediate",
-      message: lead.message || "",
-      submittedAt: lead.submittedAt || new Date().toISOString(),
-      status: "new",
-    };
+    const input = parsed.data;
+    const serviceInterested = input.serviceInterested || "General Inquiry";
+    const budgetRange = input.budgetRange || "Flexible";
+    const timeline = input.timeline || "Immediate";
+    const phone = input.phone || "Not provided";
+    const company = input.company || "Independent";
+
+    const metadataLine = `[Service: ${serviceInterested}] [Budget: ${budgetRange}] [Timeline: ${timeline}] [Phone: ${phone}]`;
+    const dbMessage = input.message
+      ? `${metadataLine}\n${input.message}`
+      : metadataLine;
 
     const supabase = createAdminClient();
 
-    // 1. Fetch existing leads list from cms_pages
-    const { data: pageData } = await supabase
-      .from("cms_pages")
-      .select("content")
-      .eq("slug", "leads")
-      .maybeSingle();
+    const { data: insertedLead, error: insertError } = await supabase
+      .from("platform_sales_leads")
+      .insert({
+        contact_name: input.clientName,
+        email: input.email.toLowerCase(),
+        company_name: company,
+        message: dbMessage,
+        source: "website",
+        stage: "new",
+      })
+      .select("id, contact_name, email, company_name, message, stage, created_at")
+      .single();
 
-    let existingLeads: any[] = [];
-    if (pageData?.content) {
-      try {
-        existingLeads = typeof pageData.content === "string" ? JSON.parse(pageData.content) : pageData.content;
-        if (!Array.isArray(existingLeads)) existingLeads = [];
-      } catch {
-        existingLeads = [];
-      }
+    if (insertError || !insertedLead) {
+      return NextResponse.json(
+        { error: insertError?.message || "Failed to record lead in database." },
+        { status: 500 },
+      );
     }
 
-    const updatedLeads = [leadRecord, ...existingLeads];
-
-    // 2. Persist updated leads to cms_pages table
-    await supabase.from("cms_pages").upsert(
-      {
-        slug: "leads",
-        title: "Client Inbound Leads",
-        content: JSON.stringify(updatedLeads),
-        status: "published",
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "slug" }
-    );
-
-    // 3. Also insert into sales_leads table if table exists
+    // Notify the singleton Super Admin stored in database
     try {
-      await supabase.from("sales_leads").insert({
-        client_name: leadRecord.clientName,
-        email: leadRecord.email,
-        phone: leadRecord.phone,
-        company: leadRecord.company,
-        service_interested: leadRecord.serviceInterested,
-        budget_range: leadRecord.budgetRange,
-        message: leadRecord.message,
-        metadata: { timeline: leadRecord.timeline, id: leadRecord.id },
+      const { data: superAdminRow } = await supabase
+        .from("platform_super_admin_designation")
+        .select("user_id")
+        .eq("slot", 1)
+        .maybeSingle();
+
+      if (superAdminRow?.user_id) {
+        await supabase.from("user_notifications").insert({
+          user_id: superAdminRow.user_id,
+          title: `New Website Lead: ${input.clientName}`,
+          message: `${input.clientName} (${company}) requested ${serviceInterested} · ${budgetRange}.`,
+          type: "system",
+          link_url: "/admin/leads",
+        });
+      }
+
+      await supabase.from("audit_events").insert({
+        actor_user_id: superAdminRow?.user_id ?? null,
+        scope: "platform",
+        action: "lead.inbound_submitted",
+        target_type: "platform_sales_leads",
+        target_id: insertedLead.id,
+        details: {
+          email: input.email.toLowerCase(),
+          company,
+          serviceInterested,
+          budgetRange,
+        },
       });
     } catch {
-      // Ignore if table has slightly different column definitions
+      // Non-blocking notification/audit write
     }
 
-    // 4. Dispatch Email notification to both emails
+    // Dispatch Email notification exclusively to the configured lead recipients
+    const submittedAt = insertedLead.created_at || new Date().toISOString();
     const emailPayload = {
-      _subject: `🔥 [NEW LEAD] ${leadRecord.clientName} - ${leadRecord.company} | TheCodexThrill`,
-      _replyto: leadRecord.email,
+      _subject: `🔥 [NEW LEAD] ${input.clientName} - ${company} | TheCodexThrill`,
+      _replyto: input.email,
       _cc: COMPANY_OFFICIAL_GMAIL,
-      clientName: leadRecord.clientName,
-      clientEmail: leadRecord.email,
-      phone: leadRecord.phone,
-      company: leadRecord.company,
-      serviceInterested: leadRecord.serviceInterested,
-      budgetRange: leadRecord.budgetRange,
-      timeline: leadRecord.timeline,
-      message: leadRecord.message,
-      submittedAt: leadRecord.submittedAt,
+      clientName: input.clientName,
+      clientEmail: input.email,
+      phone,
+      company,
+      serviceInterested,
+      budgetRange,
+      timeline,
+      message: input.message || "",
+      submittedAt,
       superAdminRecipient: SUPER_ADMIN_GMAIL,
       companyRecipient: COMPANY_OFFICIAL_GMAIL,
     };
@@ -105,10 +130,25 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      lead: leadRecord,
+      lead: {
+        id: insertedLead.id,
+        clientName: insertedLead.contact_name,
+        email: insertedLead.email,
+        phone,
+        company: insertedLead.company_name || company,
+        serviceInterested,
+        budgetRange,
+        timeline,
+        message: input.message || "",
+        status: "New",
+        submittedAt: new Date(submittedAt).toLocaleString("en-US"),
+        emailDispatched: true,
+        notifiedRecipients: [SUPER_ADMIN_GMAIL, COMPANY_OFFICIAL_GMAIL],
+      },
       message: "Lead recorded in database and notification dispatched.",
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to process lead" }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to process lead";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

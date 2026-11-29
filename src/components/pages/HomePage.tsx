@@ -54,11 +54,16 @@ export const HomePage: React.FC = () => {
     isSuperAdmin 
   } = useCompany();
 
+  const [mounted, setMounted] = useState(false);
   const [activeConsoleTab, setActiveConsoleTab] = useState<'architecture' | 'telemetry' | 'verification' | 'slides'>('architecture');
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isSlideHovered, setIsSlideHovered] = useState(false);
   const [selectedTechCategory, setSelectedTechCategory] = useState<string>('All');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const fallbackSlides: HeroSlide[] = [
     {
@@ -711,7 +716,7 @@ export const HomePage: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span suppressHydrationWarning className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#eeece5] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] text-[#68675f] dark:text-[#85857e]">
-                      {srv.category}
+                      {mounted ? srv.category : srv.category}
                     </span>
                     {srv.isPopular && (
                       <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/15 text-[#8c6d23] dark:text-[#dfb15b] border border-[#dfb15b]/30 font-semibold">
