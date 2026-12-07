@@ -205,4 +205,18 @@ test("India-first SEO, WCAG 2.1 accessibility landmarks, and dynamic DB-backed d
 
   const verifyPage = read("src/components/pages/VerificationPage.tsx");
   assert.match(verifyPage, /\/api\/verify\?code=/);
+
+  const rootPage = read("src/app/page.tsx");
+  assert.doesNotMatch(rootPage, /Agra & Mathura/);
+  assert.match(rootPage, /getHowToStructuredData/);
+  assert.match(rootPage, /getServiceCatalogStructuredData/);
+
+  const robotsSrc = read("src/app/robots.ts");
+  assert.match(robotsSrc, /PerplexityBot/);
+  assert.match(robotsSrc, /OAI-SearchBot/);
+  assert.match(robotsSrc, /\/llms\.txt/);
+
+  const llmsRoute = read("src/app/llms.txt/route.ts");
+  assert.match(llmsRoute, /getPublishedServices/);
+  assert.match(llmsRoute, /getPublishedFaqs/);
 });

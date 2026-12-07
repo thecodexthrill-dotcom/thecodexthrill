@@ -1,12 +1,56 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/pages/HomePage";
+import {
+  getPublishedFaqs,
+  getPublishedProcessSteps,
+  getPublishedServices,
+} from "@/lib/cms-public";
+import {
+  getBreadcrumbStructuredData,
+  getFaqStructuredData,
+  getHowToStructuredData,
+  getPageMetadata,
+  getServiceCatalogStructuredData,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "TheCodexThrill — #1 Software Development & IT Company in Agra & Mathura | Enterprise Web, Mobile Apps & AI Platforms",
-  description:
-    "TheCodexThrill is Agra & Mathura's premier software development and IT company. Headquartered in Agra with AI Lab in Mathura, we architect enterprise web platforms, iOS/Android mobile apps, autonomous AI agents, and secure cloud microservices with 6-month active SLA warranty.",
+  ...getPageMetadata(
+    "TheCodexThrill — India's Enterprise Web, Mobile App, CRM & AI Software Development Company",
+    "TheCodexThrill (thecodexthrill.com) is an India-based software development company engineering Next.js web applications, iOS/Android mobile apps, CRM workflow automation, accessible UI/UX systems, technical SEO platforms, and autonomous AI agents with 100% IP ownership.",
+    "/",
+  ),
+  title: {
+    absolute:
+      "TheCodexThrill — India's Enterprise Web, Mobile App, CRM & AI Software Development Company",
+  },
 };
 
-export default function Page() {
-  return <HomePage />;
+export default async function Page() {
+  const [services, processSteps, faqs] = await Promise.all([
+    getPublishedServices().catch(() => []),
+    getPublishedProcessSteps().catch(() => []),
+    getPublishedFaqs().catch(() => []),
+  ]);
+
+  const jsonLdScripts = [
+    getBreadcrumbStructuredData([{ name: "Home", path: "/" }]),
+    ...(services.length > 0 ? [getServiceCatalogStructuredData(services)] : []),
+    ...(processSteps.length > 0 ? [getHowToStructuredData(processSteps)] : []),
+    ...(faqs.length > 0 ? [getFaqStructuredData(faqs)] : []),
+  ];
+
+  return (
+    <>
+      {jsonLdScripts.map((schema, idx) => (
+        <script
+          key={`home-schema-${idx}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+          }}
+        />
+      ))}
+      <HomePage />
+    </>
+  );
 }

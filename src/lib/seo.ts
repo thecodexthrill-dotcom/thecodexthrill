@@ -151,3 +151,46 @@ export function getFaqStructuredData(
     })),
   };
 }
+
+export function getHowToStructuredData(
+  steps: ReadonlyArray<{ name: string; summary: string; stepNumber?: string }>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: "TheCodexThrill 6-Stage Structured Software Delivery Lifecycle",
+    description:
+      "How TheCodexThrill India architects, designs, develops, tests, and launches enterprise web, mobile, CRM, and AI software with 100% IP ownership and a 6-month code warranty.",
+    step: steps.map((step, idx) => ({
+      "@type": "HowToStep",
+      position: idx + 1,
+      name: step.name,
+      text: step.summary,
+    })),
+  };
+}
+
+export function getServiceCatalogStructuredData(
+  items: ReadonlyArray<{ title: string; description: string; slug: string }>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "OfferCatalog",
+    name: "TheCodexThrill India Engineering Services",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      item: {
+        "@type": "Service",
+        name: item.title,
+        description: item.description,
+        url: new URL(`/services/${item.slug}`, SITE_ORIGIN).toString(),
+        provider: {
+          "@type": "Organization",
+          name: "TheCodexThrill",
+          url: SITE_ORIGIN,
+        },
+      },
+    })),
+  };
+}
