@@ -11,15 +11,44 @@ export function getPageMetadata(
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      languages: {
+        "en-IN": url,
+        "en-US": url,
+        "x-default": url,
+      },
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-snippet": -1,
+        "max-image-preview": "large",
+        "max-video-preview": -1,
+      },
+    },
     openGraph: {
       type: "website",
+      locale: "en_IN",
       siteName: "TheCodexThrill",
       title: shareTitle,
       description,
       url,
+      images: [
+        {
+          url: `${SITE_ORIGIN}/icon.svg`,
+          alt: `${title} — TheCodexThrill India`,
+        },
+      ],
     },
-    twitter: { card: "summary", title: shareTitle, description },
+    twitter: {
+      card: "summary_large_image",
+      title: shareTitle,
+      description,
+    },
   };
 }
 
@@ -121,4 +150,4 @@ export function getFaqStructuredData(
       },
     })),
   };
-}
+}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { CareersPage } from "@/components/pages/CareersPage";
+import { getPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Careers & Engineering Collective | TheCodexThrill",
-  description: "Join TheCodexThrill high-velocity engineering collective in Agra and Mathura, building mission-critical software, web platforms, and AI agents.",
-};
+export const metadata: Metadata = getPageMetadata(
+  "Careers & Engineering Collective",
+  "Join TheCodexThrill's India-based and remote software engineering collective building web platforms, mobile applications, and autonomous AI systems.",
+  "/careers",
+);
 
 export default function Page() {
   return <CareersPage />;

@@ -6,12 +6,14 @@ import { ShieldCheck, ArrowUpRight, Terminal, Lock } from 'lucide-react';
 import { NavigationTab } from '@/types/company';
 
 export const Footer: React.FC = () => {
-  const { setCurrentTab, settings } = useCompany();
+  const { setCurrentTab, settings, services, aboutContent } = useCompany();
 
   const handleNavClick = (tab: NavigationTab) => {
     setCurrentTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const canonicalHost = (settings.canonicalOrigin || 'https://thecodexthrill.com').replace(/^https?:\/\//, '');
 
   return (
     <footer className="bg-[#f0ede6] dark:bg-[#0c0e0e] border-t border-[#dfddd4] dark:border-[#282a29] text-[#68675f] dark:text-[#b4b2aa]">
@@ -77,57 +79,37 @@ export const Footer: React.FC = () => {
             </div>
 
             <p className="text-xs font-mono uppercase tracking-widest text-[#85857e]">
-              Build · Innovate · Deploy · Scale
+              {settings.tagline}
             </p>
 
             <p className="text-xs text-[#85857e] leading-relaxed max-w-sm">
-              TheCodexThrill is a software development platform built with Next.js App Router and Supabase Cloud. Production canonical origin <a href="https://thecodexthrill.com" className="text-[#dfb15b] hover:underline">thecodexthrill.com</a>.
+              {settings.companyName} is a software development platform built with Next.js App Router and Supabase Cloud. Production canonical origin{' '}
+              <a href={settings.canonicalOrigin} className="text-[#dfb15b] hover:underline">{canonicalHost}</a>.
             </p>
 
             <div className="pt-2 flex items-center gap-3 text-xs font-mono text-[#85857e]">
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#151818] border border-[#282a29]">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Head Office: Agra · Branch Office: Mathura (UP)</span>
+                <span>
+                  {aboutContent.offices?.agraTitle || 'Head Office'} · {aboutContent.offices?.mathuraTitle || 'Branch Office'}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Column 1: Services */}
+          {/* Column 1: Services (Dynamically Driven by CMS) */}
           <div className="space-y-3">
             <h4 className="text-xs font-mono uppercase tracking-wider text-[#dfb15b] font-semibold">
               Services
             </h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  Web Applications
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  Enterprise Software
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  AI Solutions & LLM Agents
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  Mobile Products
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  Cloud & DevSecOps
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors">
-                  SaaS Platforms
-                </button>
-              </li>
+              {services.slice(0, 6).map((srv) => (
+                <li key={srv.id}>
+                  <button onClick={() => handleNavClick('services')} className="hover:text-[#f5f4f0] transition-colors text-left">
+                    {srv.title}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -211,7 +193,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-[#dfddd4] dark:border-[#282a29] flex flex-col sm:flex-row items-center justify-between text-xs text-[#68675f] dark:text-[#85857e] gap-4">
-          <p>© {new Date().getFullYear()} TheCodexThrill. All rights reserved. Canonical domain: thecodexthrill.com</p>
+          <p>© {new Date().getFullYear()} {settings.companyName}. All rights reserved. Canonical domain: {canonicalHost}</p>
           <div className="flex items-center gap-6">
             <button onClick={() => handleNavClick('about')} className="hover:text-[#dfb15b]">Privacy Policy</button>
             <button onClick={() => handleNavClick('about')} className="hover:text-[#dfb15b]">Terms of Service</button>

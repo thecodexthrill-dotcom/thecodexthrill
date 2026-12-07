@@ -20,10 +20,24 @@ export const VerificationPage: React.FC = () => {
   const [searched, setSearched] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchCode.trim()) return;
-    const found = verifyCode(searchCode);
+  const performVerificationLookup = async (rawCode: string) => {
+    const clean = rawCode.trim();
+    if (!clean) return;
+    let found = verifyCode(clean);
+    try {
+      const res = await fetch(`/api/verify?code=${encodeURIComponent(clean)}`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.found && json?.record) {
+          found = json.record as VerificationRecord;
+        }
+      }
+    } catch {
+      // Fallback to context state if offline
+    }
     setSearchedRecord(found);
     setSearched(true);
     if (found) {
@@ -31,6 +45,43 @@ export const VerificationPage: React.FC = () => {
     } else {
       showToast('No record found matching this verification code.');
     }
+  };
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const codeParam = params.get('code')?.trim();
+    if (!codeParam) return;
+    let active = true;
+    void fetch(`/api/verify?code=${encodeURIComponent(codeParam)}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active) return;
+        setSearchCode(codeParam);
+        const found = json?.found && json?.record
+          ? (json.record as VerificationRecord)
+          : verifyCode(codeParam);
+        setSearchedRecord(found);
+        setSearched(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSearchCode(codeParam);
+        setSearchedRecord(verifyCode(codeParam));
+        setSearched(true);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    void performVerificationLookup(searchCode);
   };
 
   const copyHash = (hash: string) => {
@@ -42,9 +93,7 @@ export const VerificationPage: React.FC = () => {
 
   const selectSample = (code: string) => {
     setSearchCode(code);
-    const found = verifyCode(code);
-    setSearchedRecord(found);
-    setSearched(true);
+    void performVerificationLookup(code);
   };
 
   return (
@@ -255,7 +304,7 @@ export const VerificationPage: React.FC = () => {
           <AlertTriangle size={32} className="text-rose-500 dark:text-rose-400 mx-auto" />
           <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Verification Code Not Found</h3>
           <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa]">
-            No official record was found matching "{searchCode}". Ensure you entered the full code including prefix (e.g. TCT-PRJ-2026-9042).
+            No official record was found matching &ldquo;{searchCode}&rdquo;. Ensure you entered the full code including prefix (e.g. TCT-PRJ-2026-9042).
           </p>
         </div>
       ) : null}

@@ -26,7 +26,11 @@ import {
   ComplianceItem,
   TestimonialItem,
   TechStackItem,
-  HeroSlide
+  HeroSlide,
+  ProcessStepItem,
+  FaqItem,
+  IndustryItem,
+  VerificationRecord
 } from '@/types/company';
 import { 
   Terminal, 
@@ -186,12 +190,31 @@ export const AdminPage: React.FC = () => {
     addTechItem,
     updateTechItem,
     deleteTechItem,
+    processSteps,
+    addProcessStep,
+    updateProcessStep,
+    deleteProcessStep,
+    faqs,
+    addFaq,
+    updateFaq,
+    deleteFaq,
+    industries,
+    addIndustry,
+    updateIndustry,
+    deleteIndustry,
+    verifications,
+    addVerification,
+    updateVerification,
+    deleteVerification,
     heroSlides,
     updateHeroSlide,
     addHeroSlide,
     deleteHeroSlide,
     revokeUserAccess,
-    updateUserPassword
+    updateUserProfile,
+    updateUserPassword,
+    workspaceTelemetry,
+    refreshAdminWorkspace
   } = useCompany();
 
   useEffect(() => {
@@ -222,16 +245,70 @@ export const AdminPage: React.FC = () => {
   const [notifFilter, setNotifFilter] = useState<'All' | 'Unread' | 'Read'>('All');
   const [notifCategory, setNotifCategory] = useState<string>('All');
   const [searchWorkspace, setSearchWorkspace] = useState('');
-  const [contentSubTab, setContentSubTab] = useState<'hero' | 'services' | 'megamenu' | 'about' | 'casestudies' | 'techstack' | 'testimonials' | 'settings'>('hero');
+  const [contentSubTab, setContentSubTab] = useState<'hero' | 'services' | 'megamenu' | 'about' | 'casestudies' | 'techstack' | 'testimonials' | 'process' | 'industries' | 'faqs' | 'verifications' | 'settings'>('hero');
+
+  // Inline CMS CRUD states for Delivery Process, FAQs & Deliverable Verifications
+  const [editingStep, setEditingStep] = useState<ProcessStepItem | null>(null);
+  const [newStepOpen, setNewStepOpen] = useState(false);
+  const [stepDraft, setStepDraft] = useState({
+    stepNumber: '07',
+    phaseName: 'Stage 07 · Scale',
+    name: '',
+    duration: 'Ongoing',
+    summary: '',
+    deliverablesText: '',
+    qualityGate: 'Verified Sign-Off',
+    order: 7,
+  });
+
+  const [editingFaq, setEditingFaq] = useState<FaqItem | null>(null);
+  const [newFaqOpen, setNewFaqOpen] = useState(false);
+  const [faqDraft, setFaqDraft] = useState({
+    question: '',
+    answer: '',
+    category: 'Engineering',
+    order: 1,
+  });
+
+  const [newVerificationOpen, setNewVerificationOpen] = useState(false);
+  const [verificationDraft, setVerificationDraft] = useState({
+    verificationCode: '',
+    recipientName: '',
+    projectTitle: '',
+    type: 'Project Delivery Sign-off' as VerificationRecord['type'],
+    issueDate: '',
+    validUntil: '',
+    status: 'Valid' as VerificationRecord['status'],
+    stackText: 'Next.js, TypeScript, PostgreSQL RLS',
+    deliverablesText: 'Full repository handover, Automated QA sign-off',
+    gitCommitHash: '',
+    leadArchitect: 'TheCodexThrill Engineering Board',
+  });
 
   // Modals state
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
   const [newLeadName, setNewLeadName] = useState('');
   const [newLeadEmail, setNewLeadEmail] = useState('');
+  const [newLeadPhone, setNewLeadPhone] = useState('');
   const [newLeadCompany, setNewLeadCompany] = useState('');
   const [newLeadService, setNewLeadService] = useState('Custom Architecture / Advisory');
   const [newLeadBudget, setNewLeadBudget] = useState('$25,000 – $50,000');
+  const [newLeadTimeline, setNewLeadTimeline] = useState('Within 4 Weeks');
   const [newLeadMessage, setNewLeadMessage] = useState('');
+
+  // Industry / Sector CMS state
+  const [editingIndustry, setEditingIndustry] = useState<IndustryItem | null>(null);
+  const [newIndustryOpen, setNewIndustryOpen] = useState(false);
+  const [industryDraft, setIndustryDraft] = useState({
+    title: '',
+    accent: 'Enterprise Ready',
+    iconName: 'CreditCard',
+    challenge: '',
+    solution: '',
+    tagsText: 'PostgreSQL RLS, Zero-Trust, Cloud Scale',
+    metrics: '99.99% Uptime',
+    order: 5,
+  });
 
   // Client Modal
   const [newClientModalOpen, setNewClientModalOpen] = useState(false);
@@ -252,15 +329,15 @@ export const AdminPage: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [newTaskModalOpen, setNewTaskModalOpen] = useState(false);
   const [taskTitle, setTaskTitle] = useState('');
-  const [taskAssignee, setTaskAssignee] = useState('Priyanshu Gautam');
+  const [taskAssignee, setTaskAssignee] = useState('');
   const [taskPriority, setTaskPriority] = useState<TaskItem['priority']>('HIGH');
-  const [taskProject, setTaskProject] = useState('The Hyzinea');
+  const [taskProject, setTaskProject] = useState('');
 
   // Support Ticket Modal
   const [newTicketModalOpen, setNewTicketModalOpen] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
-  const [ticketOrg, setTicketOrg] = useState('The Hyzinea');
-  const [ticketEmail, setTicketEmail] = useState('subheshgautam2904@gmail.com');
+  const [ticketOrg, setTicketOrg] = useState('');
+  const [ticketEmail, setTicketEmail] = useState('');
   const [ticketPriority, setTicketPriority] = useState<SupportTicket['priority']>('P2 - High');
 
   // Blog Modal
@@ -300,7 +377,7 @@ export const AdminPage: React.FC = () => {
   const [editingInvoice, setEditingInvoice] = useState<BillingInvoice | null>(null);
   const [editInvoiceModalOpen, setEditInvoiceModalOpen] = useState(false);
   const [newInvoiceModalOpen, setNewInvoiceModalOpen] = useState(false);
-  const [invoiceClientName, setInvoiceClientName] = useState('The Hyzinea');
+  const [invoiceClientName, setInvoiceClientName] = useState('');
   const [invoiceAmount, setInvoiceAmount] = useState(5000);
   const [invoiceService, setInvoiceService] = useState('Enterprise Web Platform Sprint');
 
@@ -364,6 +441,8 @@ export const AdminPage: React.FC = () => {
 
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [editUserModalOpen, setEditUserModalOpen] = useState(false);
+  const [editUserFullName, setEditUserFullName] = useState('');
+  const [editUserRoleDraft, setEditUserRoleDraft] = useState<UserRole>('No platform role');
   const [newUserModalOpen, setNewUserModalOpen] = useState(false);
   const [newUserFullName, setNewUserFullName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
@@ -418,44 +497,87 @@ export const AdminPage: React.FC = () => {
     totalBytes: number;
   } | null>(null);
 
-  const runDbLatencyTest = () => {
+  const runDbLatencyTest = async () => {
     if (typeof window === 'undefined') return;
     const start = performance.now();
-    let totalBytes = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k) {
-        totalBytes += (localStorage.getItem(k) || '').length;
+    try {
+      const res = await fetch('/api/admin/workspace?ping=1', { cache: 'no-store' });
+      const json = await res.json().catch(() => ({}));
+      const end = performance.now();
+      const totalRecords =
+        leads.length +
+        clients.length +
+        projects.length +
+        tasks.length +
+        invoices.length +
+        supportTickets.length +
+        blogArticles.length +
+        caseStudies.length +
+        services.length +
+        files.length +
+        auditLogs.length;
+      const snapshotJson = JSON.stringify({
+        leads,
+        clients,
+        projects,
+        tasks,
+        invoices,
+        supportTickets,
+        blogArticles,
+        caseStudies,
+        services,
+        files,
+        auditLogs,
+      });
+      setDbTestResult({
+        tested: true,
+        latencyMs: Number((json?.latencyMs ?? (end - start)).toFixed(2)),
+        success: res.ok,
+        timestamp: new Date().toLocaleTimeString(),
+        totalKeys: totalRecords,
+        totalBytes: snapshotJson.length
+      });
+      if (res.ok) {
+        await refreshAdminWorkspace();
+        showToast('Live Supabase PostgreSQL ping & workspace sync completed.');
+      } else {
+        showToast(json?.error || 'Supabase ping returned an authorization error.');
       }
+    } catch {
+      showToast('Network error while pinging Supabase PostgreSQL.');
     }
-    const end = performance.now();
-    setDbTestResult({
-      tested: true,
-      latencyMs: Number((end - start).toFixed(2)),
-      success: true,
-      timestamp: new Date().toLocaleTimeString(),
-      totalKeys: localStorage.length,
-      totalBytes
-    });
-    showToast('Database & Local Storage latency test completed.');
   };
 
   const handleExportBackup = () => {
     if (typeof window === 'undefined') return;
-    const backup: Record<string, any> = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('tct_')) {
-        backup[k] = JSON.parse(localStorage.getItem(k) || '{}');
-      }
-    }
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      source: 'Supabase PostgreSQL',
+      telemetry: workspaceTelemetry,
+      leads,
+      clients,
+      projects,
+      tasks,
+      invoices,
+      supportTickets,
+      notifications,
+      files,
+      blogArticles,
+      caseStudies,
+      services,
+      heroSlides,
+      techStack,
+      settings,
+      aboutContent,
+      auditLogs,
+    };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `thecodexthrill-backup-${new Date().toISOString().substring(0, 10)}.json`;
+    a.download = `thecodexthrill-db-export-${new Date().toISOString().substring(0, 10)}.json`;
     a.click();
-    showToast('Database backup exported.');
+    showToast('Database snapshot exported.');
   };
 
   const handleCreateLead = (e: React.FormEvent) => {
@@ -464,17 +586,19 @@ export const AdminPage: React.FC = () => {
     submitLead({
       clientName: newLeadName,
       email: newLeadEmail,
-      phone: '+1 (555) 000-0000',
+      phone: newLeadPhone.trim() || 'Not provided',
       company: newLeadCompany || 'Information Technology',
       serviceInterested: newLeadService,
       budgetRange: newLeadBudget,
-      timeline: 'Within 4 Weeks',
+      timeline: newLeadTimeline.trim() || 'Within 4 Weeks',
       message: newLeadMessage || 'Lead logged from Super Admin console.'
     });
     setNewLeadModalOpen(false);
     setNewLeadName('');
     setNewLeadEmail('');
+    setNewLeadPhone('');
     setNewLeadCompany('');
+    setNewLeadTimeline('Within 4 Weeks');
     setNewLeadMessage('');
     showToast('New lead added to sales pipeline.');
   };
@@ -657,7 +781,24 @@ export const AdminPage: React.FC = () => {
   const totalBilledCollected = invoices
     .filter(i => i.status === 'Paid')
     .reduce((sum, i) => sum + i.amount, 0);
+  const pendingInvoicesTotal = invoices
+    .filter(i => i.status !== 'Paid')
+    .reduce((sum, i) => sum + i.amount, 0);
   const activeProjectsCount = projects.filter(p => p.status === 'IN_PROGRESS').length;
+  const avgProjectProgress = projects.length
+    ? Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length)
+    : 0;
+  const completedTasksCount = tasks.filter(t => t.status === 'DONE').length;
+  const taskCompletionRate = tasks.length
+    ? Math.round((completedTasksCount / tasks.length) * 100)
+    : 0;
+  const supportResolvedCount = supportTickets.filter(t => t.status === 'Resolved').length;
+  const supportResolvedPct = supportTickets.length
+    ? Math.round((supportResolvedCount / supportTickets.length) * 1000) / 10
+    : null;
+  const criticalP1OpenCount = supportTickets.filter(
+    t => t.priority === 'P1 - Critical' && t.status !== 'Resolved'
+  ).length;
   const newLeadsCount = leads.filter(l => l.status === 'New').length;
   const qualifiedLeadsCount = leads.filter(l => l.status === 'Proposal Sent' || l.status === 'Contacted').length;
   const wonLeadsCount = leads.filter(l => l.status === 'Won').length;
@@ -797,10 +938,10 @@ export const AdminPage: React.FC = () => {
       </header>
 
       {/* Main Layout Container (Sidebar + Content) */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-w-0">
         
         {/* Left Sidebar Navigation - Desktop */}
-        <aside className="hidden md:flex w-56 shrink-0 bg-[#f6f4ee] dark:bg-[#0d0f12] border-r border-[#e5e2d8] dark:border-[#22262a] flex-col justify-between p-3 overflow-y-auto">
+        <aside className="hidden md:flex w-56 shrink-0 md:sticky md:top-[53px] md:h-[calc(100dvh-53px)] bg-[#f6f4ee] dark:bg-[#0d0f12] border-r border-[#e5e2d8] dark:border-[#22262a] flex-col justify-between p-3 overflow-y-auto">
           
           <div className="space-y-4">
             
@@ -963,7 +1104,7 @@ export const AdminPage: React.FC = () => {
         )}
 
         {/* Main Workspace Content Area */}
-        <main className="flex-1 p-5 sm:p-8 overflow-y-auto max-h-[calc(100vh-53px)] space-y-8">
+        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden space-y-8">
           
           {/* =============================================================== */}
           {/* VIEW: OVERVIEW */}
@@ -1057,7 +1198,7 @@ export const AdminPage: React.FC = () => {
                     <Building2 size={14} className="text-[#c59836]" />
                   </div>
                   <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">{clients.length}</div>
-                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{clients.length} active orgs · Verified</div>
+                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{clients.filter(c => c.status === 'Verified').length} verified orgs</div>
                 </div>
 
                 <div onClick={() => setActiveAdminTab('projects')} className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] rounded-xl p-4 shadow-sm hover:border-[#dfb15b]/60 transition-all cursor-pointer">
@@ -1066,7 +1207,7 @@ export const AdminPage: React.FC = () => {
                     <FolderGit2 size={14} className="text-[#c59836]" />
                   </div>
                   <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">{activeProjectsCount}</div>
-                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{projects.length} total · 95% avg prog</div>
+                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{projects.length} total · {workspaceTelemetry?.avgProjectProgress ?? avgProjectProgress}% avg prog</div>
                 </div>
 
                 <div onClick={() => setActiveAdminTab('billing')} className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] rounded-xl p-4 shadow-sm hover:border-[#dfb15b]/60 transition-all cursor-pointer">
@@ -1075,7 +1216,7 @@ export const AdminPage: React.FC = () => {
                     <CreditCard size={14} className="text-[#c59836]" />
                   </div>
                   <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">${totalBilledCollected.toLocaleString()}</div>
-                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">${totalBilledCollected.toLocaleString()} collected · Current</div>
+                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">${pendingInvoicesTotal.toLocaleString()} pending · {invoices.length} invoices</div>
                 </div>
 
                 <div onClick={() => setActiveAdminTab('support')} className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] rounded-xl p-4 shadow-sm hover:border-[#dfb15b]/60 transition-all cursor-pointer">
@@ -1083,8 +1224,8 @@ export const AdminPage: React.FC = () => {
                     <span className="text-[10px] font-mono uppercase tracking-wider font-semibold">SUPPORT QUEUE</span>
                     <HelpCircle size={14} className="text-[#c59836]" />
                   </div>
-                  <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">{supportTickets.filter(s => s.status === 'Open').length} Open</div>
-                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{supportTickets.length} total · SLA Healthy</div>
+                  <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">{supportTickets.filter(s => s.status !== 'Resolved').length} Open</div>
+                  <div className="text-[10px] text-[#8c897f] font-mono mt-1">{supportTickets.length} total · {criticalP1OpenCount} critical P1</div>
                 </div>
 
                 <div onClick={() => setActiveAdminTab('roles')} className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] rounded-xl p-4 shadow-sm hover:border-[#dfb15b]/60 transition-all cursor-pointer">
@@ -1092,8 +1233,10 @@ export const AdminPage: React.FC = () => {
                     <span className="text-[10px] font-mono uppercase tracking-wider font-semibold">ZERO-TRUST GATE</span>
                     <ShieldCheck size={14} className="text-emerald-500" />
                   </div>
-                  <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">100%</div>
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-1 font-semibold">28 Tables RLS · AAL2 MFA</div>
+                  <div className="text-2xl font-extrabold text-[#171714] dark:text-[#f5f4f0] font-mono mt-2">{currentUser?.mfaVerified ? 'AAL2' : 'AAL1'}</div>
+                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-1 font-semibold">
+                    {currentUser?.mfaVerified ? 'Supabase RLS Enforced' : 'Verify Authenticator MFA'}
+                  </div>
                 </div>
               </div>
 
@@ -1154,7 +1297,11 @@ export const AdminPage: React.FC = () => {
                     </button>
                   </div>
 
-                  {projects.map((proj) => (
+                  {projects.length === 0 ? (
+                    <div className="p-4 rounded-xl bg-[#fbfaf7] dark:bg-[#141718] border border-dashed border-[#e5e2d8] dark:border-[#282d30] text-xs font-mono text-[#8c897f] text-center">
+                      No active engineering projects recorded in Supabase yet.
+                    </div>
+                  ) : projects.map((proj) => (
                     <div key={proj.id} className="p-4 rounded-xl bg-[#fbfaf7] dark:bg-[#141718] border border-[#e5e2d8] dark:border-[#282d30] space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -1174,7 +1321,9 @@ export const AdminPage: React.FC = () => {
                   ))}
 
                   <div className="pt-2 flex items-center justify-between text-xs font-mono">
-                    <span className="text-[#8c897f]">Storage Engine: Connected (v3)</span>
+                    <span className="text-[#8c897f]">
+                      Storage Engine: Supabase PostgreSQL{workspaceTelemetry ? ` · ${workspaceTelemetry.dbLatencyMs}ms` : ''}
+                    </span>
                     <button onClick={runDbLatencyTest} className="text-[#c59836] hover:underline flex items-center gap-1">
                       <RefreshCw size={12} />
                       <span>Test DB Latency</span>
@@ -1214,27 +1363,40 @@ export const AdminPage: React.FC = () => {
                 )}
               </div>
 
-              {/* SLA Health Metrics */}
+              {/* Live Support Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
-                  <span className="text-[10px] font-mono uppercase text-[#8c897f]">TICKETS RESOLVED SLA</span>
-                  <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono block mt-1">99.8%</span>
-                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">&lt; 2hr Response Time</span>
+                  <span className="text-[10px] font-mono uppercase text-[#8c897f]">TICKETS RESOLVED RATE</span>
+                  <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono block mt-1">
+                    {supportResolvedPct !== null ? `${supportResolvedPct}%` : '—'}
+                  </span>
+                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">
+                    {supportResolvedCount} of {supportTickets.length} tickets resolved
+                  </span>
                 </div>
                 <div className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
                   <span className="text-[10px] font-mono uppercase text-[#8c897f]">AVERAGE RESOLUTION TIME</span>
-                  <span className="text-2xl font-extrabold text-[#c59836] font-mono block mt-1">1.4 Hours</span>
-                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">Automated escalation</span>
+                  <span className="text-2xl font-extrabold text-[#c59836] font-mono block mt-1">
+                    {workspaceTelemetry?.avgTicketResolutionHours !== null &&
+                    workspaceTelemetry?.avgTicketResolutionHours !== undefined
+                      ? `${workspaceTelemetry.avgTicketResolutionHours} hrs`
+                      : '—'}
+                  </span>
+                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">Computed from resolved timestamps</span>
                 </div>
                 <div className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
                   <span className="text-[10px] font-mono uppercase text-[#8c897f]">ACTIVE CRITICAL P1</span>
-                  <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono block mt-1">0 Incidents</span>
-                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">Zero blocking breaches</span>
+                  <span className={`text-2xl font-extrabold font-mono block mt-1 ${criticalP1OpenCount === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                    {criticalP1OpenCount} Incidents
+                  </span>
+                  <span className="text-[11px] text-[#8c897f] mt-0.5 block">
+                    {criticalP1OpenCount === 0 ? 'Zero open P1 incidents' : 'Immediate escalation required'}
+                  </span>
                 </div>
               </div>
 
               {/* Tickets Table */}
-              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -1388,6 +1550,38 @@ export const AdminPage: React.FC = () => {
                   Testimonials ({testimonials.length})
                 </button>
                 <button
+                  onClick={() => setContentSubTab('process')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
+                    contentSubTab === 'process' ? 'bg-[#dfb15b] text-[#171714] font-bold shadow-sm' : 'bg-white dark:bg-[#15181a] border border-[#e5e2d8] dark:border-[#22262a]'
+                  }`}
+                >
+                  Lifecycle ({processSteps.length})
+                </button>
+                <button
+                  onClick={() => setContentSubTab('industries')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
+                    contentSubTab === 'industries' ? 'bg-[#dfb15b] text-[#171714] font-bold shadow-sm' : 'bg-white dark:bg-[#15181a] border border-[#e5e2d8] dark:border-[#22262a]'
+                  }`}
+                >
+                  Sectors ({industries.length})
+                </button>
+                <button
+                  onClick={() => setContentSubTab('faqs')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
+                    contentSubTab === 'faqs' ? 'bg-[#dfb15b] text-[#171714] font-bold shadow-sm' : 'bg-white dark:bg-[#15181a] border border-[#e5e2d8] dark:border-[#22262a]'
+                  }`}
+                >
+                  FAQs ({faqs.length})
+                </button>
+                <button
+                  onClick={() => setContentSubTab('verifications')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
+                    contentSubTab === 'verifications' ? 'bg-[#dfb15b] text-[#171714] font-bold shadow-sm' : 'bg-white dark:bg-[#15181a] border border-[#e5e2d8] dark:border-[#22262a]'
+                  }`}
+                >
+                  Verifications ({verifications.length})
+                </button>
+                <button
                   onClick={() => setContentSubTab('settings')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
                     contentSubTab === 'settings' ? 'bg-[#dfb15b] text-[#171714] font-bold shadow-sm' : 'bg-white dark:bg-[#15181a] border border-[#e5e2d8] dark:border-[#22262a]'
@@ -1521,7 +1715,7 @@ export const AdminPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="border border-[#e5e2d8] dark:border-[#22262a] rounded-xl overflow-hidden">
+                    <div className="border border-[#e5e2d8] dark:border-[#22262a] rounded-xl overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -2032,7 +2226,7 @@ export const AdminPage: React.FC = () => {
                                   ...aboutContent,
                                   offices: { ...(aboutContent.offices || {}), agraPhone: e.target.value }
                                 })}
-                                placeholder="+91 91490 62452"
+                                placeholder="+91 99176 70047"
                                 className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
                               />
                             </div>
@@ -2045,7 +2239,7 @@ export const AdminPage: React.FC = () => {
                                   ...aboutContent,
                                   offices: { ...(aboutContent.offices || {}), agraEmail: e.target.value }
                                 })}
-                                placeholder="priyanshugautamji0001@gmail.com"
+                                placeholder="contact@thecodexthrill.com"
                                 className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
                               />
                             </div>
@@ -2149,7 +2343,7 @@ export const AdminPage: React.FC = () => {
                                   ...aboutContent,
                                   offices: { ...(aboutContent.offices || {}), mathuraPhone: e.target.value }
                                 })}
-                                placeholder="+91 91490 62452"
+                                placeholder="+91 99176 70047"
                                 className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
                               />
                             </div>
@@ -2397,6 +2591,705 @@ export const AdminPage: React.FC = () => {
                 </div>
               )}
 
+              {/* 6-Stage Delivery Lifecycle CMS (cms_process_steps) */}
+              {contentSubTab === 'process' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <span className="text-xs font-mono text-[#8c897f]">
+                      Manage structured delivery lifecycle stages ({processSteps.length} stages synced with PostgreSQL)
+                    </span>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingStep(null);
+                          setStepDraft({
+                            stepNumber: String(processSteps.length + 1).padStart(2, '0'),
+                            phaseName: `Stage ${String(processSteps.length + 1).padStart(2, '0')}`,
+                            name: '',
+                            duration: 'Week 1',
+                            summary: '',
+                            deliverablesText: '',
+                            qualityGate: 'Verified Sign-Off',
+                            order: processSteps.length + 1,
+                          });
+                          setNewStepOpen(!newStepOpen);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                      >
+                        <Plus size={13} />
+                        <span>Add Delivery Stage</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {(newStepOpen || editingStep) && isSuperAdmin && (
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#dfb15b]/50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono uppercase text-[#c59836] font-bold">
+                          {editingStep ? `Edit Stage: ${editingStep.name}` : 'Create Delivery Stage'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewStepOpen(false);
+                            setEditingStep(null);
+                          }}
+                          className="text-xs text-[#8c897f] hover:text-[#171714] dark:hover:text-white"
+                          aria-label="Close stage editor"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.stepNumber : stepDraft.stepNumber}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, stepNumber: e.target.value })
+                            : setStepDraft({ ...stepDraft, stepNumber: e.target.value })}
+                          placeholder="01"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.phaseName : stepDraft.phaseName}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, phaseName: e.target.value })
+                            : setStepDraft({ ...stepDraft, phaseName: e.target.value })}
+                          placeholder="Stage 01 · Discovery"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.name : stepDraft.name}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, name: e.target.value })
+                            : setStepDraft({ ...stepDraft, name: e.target.value })}
+                          placeholder="Stage Title"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.duration : stepDraft.duration}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, duration: e.target.value })
+                            : setStepDraft({ ...stepDraft, duration: e.target.value })}
+                          placeholder="Week 1–2"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={editingStep ? editingStep.summary : stepDraft.summary}
+                        onChange={(e) => editingStep
+                          ? setEditingStep({ ...editingStep, summary: e.target.value })
+                          : setStepDraft({ ...stepDraft, summary: e.target.value })}
+                        placeholder="Engineering stage summary..."
+                        className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.deliverables.join(', ') : stepDraft.deliverablesText}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, deliverables: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })
+                            : setStepDraft({ ...stepDraft, deliverablesText: e.target.value })}
+                          placeholder="Comma-separated deliverables"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editingStep ? editingStep.qualityGate : stepDraft.qualityGate}
+                          onChange={(e) => editingStep
+                            ? setEditingStep({ ...editingStep, qualityGate: e.target.value })
+                            : setStepDraft({ ...stepDraft, qualityGate: e.target.value })}
+                          placeholder="Quality Gate Sign-Off"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingStep) {
+                              updateProcessStep(editingStep.id, editingStep);
+                              setEditingStep(null);
+                            } else {
+                              if (!stepDraft.name.trim() || !stepDraft.summary.trim()) {
+                                showToast('Stage title and summary are required.');
+                                return;
+                              }
+                              addProcessStep({
+                                stepNumber: stepDraft.stepNumber,
+                                phaseName: stepDraft.phaseName,
+                                name: stepDraft.name,
+                                duration: stepDraft.duration,
+                                iconName: 'Compass',
+                                summary: stepDraft.summary,
+                                deliverables: stepDraft.deliverablesText.split(',').map(v => v.trim()).filter(Boolean),
+                                qualityGate: stepDraft.qualityGate,
+                                status: 'published',
+                                order: Number(stepDraft.order) || 1,
+                              });
+                              setNewStepOpen(false);
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                        >
+                          <Save size={13} />
+                          <span>Save to Database</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {processSteps
+                      .slice()
+                      .sort((a, b) => a.order - b.order)
+                      .map((step) => (
+                        <div key={step.id} className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] space-y-2 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="font-bold text-[#dfb15b]">{step.stepNumber} · {step.duration}</span>
+                              <span className="text-[10px] text-[#8c897f] uppercase">{step.status}</span>
+                            </div>
+                            <h4 className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{step.name}</h4>
+                            <p className="text-[11px] text-[#5e5d56] dark:text-[#8e908f]">{step.summary}</p>
+                            <p className="text-[10px] font-mono text-[#c59836]">Gate: {step.qualityGate}</p>
+                          </div>
+                          {isSuperAdmin && (
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewStepOpen(false);
+                                  setEditingStep(step);
+                                }}
+                                className="text-xs font-mono text-[#c59836] hover:underline flex items-center gap-1"
+                              >
+                                <Edit3 size={11} />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteProcessStep(step.id)}
+                                className="text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
+                              >
+                                <Trash2 size={11} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sector / Industry Capabilities CMS (cms_industries) */}
+              {contentSubTab === 'industries' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <span className="text-xs font-mono text-[#8c897f]">
+                      Manage homepage Sector Capabilities ({industries.length} sectors synced with PostgreSQL)
+                    </span>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingIndustry(null);
+                          setIndustryDraft({
+                            title: '',
+                            accent: 'Enterprise Ready',
+                            iconName: 'CreditCard',
+                            challenge: '',
+                            solution: '',
+                            tagsText: 'PostgreSQL RLS, Zero-Trust, Cloud Scale',
+                            metrics: '99.99% Uptime',
+                            order: industries.length + 1,
+                          });
+                          setNewIndustryOpen(!newIndustryOpen);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                      >
+                        <Plus size={13} />
+                        <span>Add Sector Capability</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {(newIndustryOpen || editingIndustry) && isSuperAdmin && (
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#dfb15b]/50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono uppercase text-[#c59836] font-bold">
+                          {editingIndustry ? `Edit Sector: ${editingIndustry.title}` : 'Create Sector Capability'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewIndustryOpen(false);
+                            setEditingIndustry(null);
+                          }}
+                          className="text-xs text-[#8c897f]"
+                          aria-label="Close sector editor"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={editingIndustry ? editingIndustry.title : industryDraft.title}
+                          onChange={(e) => editingIndustry
+                            ? setEditingIndustry({ ...editingIndustry, title: e.target.value })
+                            : setIndustryDraft({ ...industryDraft, title: e.target.value })}
+                          placeholder="Sector Title (e.g. FinTech & Banking)"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editingIndustry ? editingIndustry.metrics : industryDraft.metrics}
+                          onChange={(e) => editingIndustry
+                            ? setEditingIndustry({ ...editingIndustry, metrics: e.target.value })
+                            : setIndustryDraft({ ...industryDraft, metrics: e.target.value })}
+                          placeholder="Impact Metric (e.g. 99.99% Uptime)"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                        <select
+                          value={editingIndustry ? editingIndustry.iconName : industryDraft.iconName}
+                          onChange={(e) => editingIndustry
+                            ? setEditingIndustry({ ...editingIndustry, iconName: e.target.value })
+                            : setIndustryDraft({ ...industryDraft, iconName: e.target.value })}
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        >
+                          <option value="CreditCard">FinTech / Payments</option>
+                          <option value="Activity">HealthTech / Telemetry</option>
+                          <option value="Truck">Logistics / Fleet</option>
+                          <option value="ShoppingBag">E-Commerce / Retail</option>
+                          <option value="Cpu">Autonomous AI</option>
+                          <option value="Layers">B2B SaaS / CRM</option>
+                          <option value="Building2">Enterprise Systems</option>
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <textarea
+                          rows={2}
+                          value={editingIndustry ? editingIndustry.challenge : industryDraft.challenge}
+                          onChange={(e) => editingIndustry
+                            ? setEditingIndustry({ ...editingIndustry, challenge: e.target.value })
+                            : setIndustryDraft({ ...industryDraft, challenge: e.target.value })}
+                          placeholder="Industry Challenge..."
+                          className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <textarea
+                          rows={2}
+                          value={editingIndustry ? editingIndustry.solution : industryDraft.solution}
+                          onChange={(e) => editingIndustry
+                            ? setEditingIndustry({ ...editingIndustry, solution: e.target.value })
+                            : setIndustryDraft({ ...industryDraft, solution: e.target.value })}
+                          placeholder="Engineering Solution..."
+                          className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={editingIndustry ? editingIndustry.complianceTags.join(', ') : industryDraft.tagsText}
+                        onChange={(e) => editingIndustry
+                          ? setEditingIndustry({ ...editingIndustry, complianceTags: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })
+                          : setIndustryDraft({ ...industryDraft, tagsText: e.target.value })}
+                        placeholder="Comma-separated compliance & stack tags"
+                        className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingIndustry) {
+                              updateIndustry(editingIndustry.id, editingIndustry);
+                              setEditingIndustry(null);
+                            } else {
+                              if (!industryDraft.title.trim() || !industryDraft.solution.trim()) {
+                                showToast('Sector title and solution are required.');
+                                return;
+                              }
+                              addIndustry({
+                                slug: industryDraft.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                                title: industryDraft.title,
+                                accent: industryDraft.accent || 'Enterprise Ready',
+                                iconName: industryDraft.iconName,
+                                challenge: industryDraft.challenge || industryDraft.solution,
+                                solution: industryDraft.solution,
+                                complianceTags: industryDraft.tagsText.split(',').map(v => v.trim()).filter(Boolean),
+                                metrics: industryDraft.metrics,
+                                status: 'published',
+                                order: Number(industryDraft.order) || 1,
+                              });
+                              setNewIndustryOpen(false);
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                        >
+                          <Save size={13} />
+                          <span>Save Sector to Database</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {industries
+                      .slice()
+                      .sort((a, b) => a.order - b.order)
+                      .map((ind) => (
+                        <div key={ind.id} className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] space-y-2 flex flex-col justify-between">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[#c59836]">
+                              <span>{ind.metrics}</span>
+                              <span className="uppercase">{ind.status}</span>
+                            </div>
+                            <h4 className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{ind.title}</h4>
+                            <p className="text-[11px] text-[#5e5d56] dark:text-[#8e908f]">{ind.solution}</p>
+                            <p className="text-[10px] font-mono text-[#8c897f]">{ind.complianceTags.join(' · ')}</p>
+                          </div>
+                          {isSuperAdmin && (
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewIndustryOpen(false);
+                                  setEditingIndustry(ind);
+                                }}
+                                className="text-xs font-mono text-[#c59836] hover:underline flex items-center gap-1"
+                              >
+                                <Edit3 size={11} />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteIndustry(ind.id)}
+                                className="text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
+                              >
+                                <Trash2 size={11} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Engineering FAQs CMS (cms_faqs) */}
+              {contentSubTab === 'faqs' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <span className="text-xs font-mono text-[#8c897f]">
+                      Manage homepage &amp; SEO Frequently Asked Questions ({faqs.length} FAQs synced with PostgreSQL)
+                    </span>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingFaq(null);
+                          setFaqDraft({ question: '', answer: '', category: 'Engineering', order: faqs.length + 1 });
+                          setNewFaqOpen(!newFaqOpen);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                      >
+                        <Plus size={13} />
+                        <span>Add FAQ Item</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {(newFaqOpen || editingFaq) && isSuperAdmin && (
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#dfb15b]/50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono uppercase text-[#c59836] font-bold">
+                          {editingFaq ? 'Edit FAQ Entry' : 'Create FAQ Entry'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewFaqOpen(false);
+                            setEditingFaq(null);
+                          }}
+                          className="text-xs text-[#8c897f]"
+                          aria-label="Close FAQ editor"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={editingFaq ? editingFaq.question : faqDraft.question}
+                          onChange={(e) => editingFaq
+                            ? setEditingFaq({ ...editingFaq, question: e.target.value })
+                            : setFaqDraft({ ...faqDraft, question: e.target.value })}
+                          placeholder="FAQ Question"
+                          className="sm:col-span-2 px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editingFaq ? editingFaq.category : faqDraft.category}
+                          onChange={(e) => editingFaq
+                            ? setEditingFaq({ ...editingFaq, category: e.target.value })
+                            : setFaqDraft({ ...faqDraft, category: e.target.value })}
+                          placeholder="Category (e.g. Pricing)"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={editingFaq ? editingFaq.answer : faqDraft.answer}
+                        onChange={(e) => editingFaq
+                          ? setEditingFaq({ ...editingFaq, answer: e.target.value })
+                          : setFaqDraft({ ...faqDraft, answer: e.target.value })}
+                        placeholder="Detailed transparent answer..."
+                        className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingFaq) {
+                              updateFaq(editingFaq.id, editingFaq);
+                              setEditingFaq(null);
+                            } else {
+                              if (!faqDraft.question.trim() || !faqDraft.answer.trim()) {
+                                showToast('FAQ question and answer are required.');
+                                return;
+                              }
+                              addFaq({
+                                question: faqDraft.question,
+                                answer: faqDraft.answer,
+                                category: faqDraft.category || 'General',
+                                status: 'published',
+                                order: Number(faqDraft.order) || 1,
+                              });
+                              setNewFaqOpen(false);
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                        >
+                          <Save size={13} />
+                          <span>Save FAQ to Database</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {faqs
+                      .slice()
+                      .sort((a, b) => a.order - b.order)
+                      .map((faq) => (
+                        <div key={faq.id} className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] space-y-2 flex flex-col justify-between">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[#c59836]">
+                              <span>{faq.category}</span>
+                              <span className="uppercase">{faq.status}</span>
+                            </div>
+                            <h4 className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{faq.question}</h4>
+                            <p className="text-[11px] text-[#5e5d56] dark:text-[#8e908f]">{faq.answer}</p>
+                          </div>
+                          {isSuperAdmin && (
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewFaqOpen(false);
+                                  setEditingFaq(faq);
+                                }}
+                                className="text-xs font-mono text-[#c59836] hover:underline flex items-center gap-1"
+                              >
+                                <Edit3 size={11} />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteFaq(faq.id)}
+                                className="text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
+                              >
+                                <Trash2 size={11} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Deliverable & Code Warranty Registry CMS */}
+              {contentSubTab === 'verifications' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <span className="text-xs font-mono text-[#8c897f]">
+                      Issue &amp; revoke cryptographic certificates resolved publicly at /verify ({verifications.length} records)
+                    </span>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerificationDraft({
+                            verificationCode: `TCT-PRJ-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+                            recipientName: '',
+                            projectTitle: '',
+                            type: 'Project Delivery Sign-off',
+                            issueDate: new Date().toISOString().slice(0, 10),
+                            validUntil: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+                            status: 'Valid',
+                            stackText: 'Next.js, TypeScript, PostgreSQL RLS',
+                            deliverablesText: '100% Repository Handover, Automated QA & Security Sign-Off',
+                            gitCommitHash: '',
+                            leadArchitect: 'TheCodexThrill Engineering Board',
+                          });
+                          setNewVerificationOpen(!newVerificationOpen);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                      >
+                        <Plus size={13} />
+                        <span>Issue Verification Certificate</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {newVerificationOpen && isSuperAdmin && (
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#dfb15b]/50 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={verificationDraft.verificationCode}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, verificationCode: e.target.value })}
+                          placeholder="TCT-PRJ-2026-9901"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={verificationDraft.recipientName}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, recipientName: e.target.value })}
+                          placeholder="Client Organization Name"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={verificationDraft.projectTitle}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, projectTitle: e.target.value })}
+                          placeholder="Delivered System / Release Title"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={verificationDraft.stackText}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, stackText: e.target.value })}
+                          placeholder="Architecture Stack (comma-separated)"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={verificationDraft.gitCommitHash}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, gitCommitHash: e.target.value })}
+                          placeholder="Git Commit SHA"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={verificationDraft.leadArchitect}
+                          onChange={(e) => setVerificationDraft({ ...verificationDraft, leadArchitect: e.target.value })}
+                          placeholder="Signing Lead Architect"
+                          className="px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setNewVerificationOpen(false)}
+                          className="px-3 py-1.5 rounded-lg border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!verificationDraft.verificationCode.trim() || !verificationDraft.recipientName.trim() || !verificationDraft.projectTitle.trim()) {
+                              showToast('Certificate code, recipient, and project title are required.');
+                              return;
+                            }
+                            addVerification({
+                              verificationCode: verificationDraft.verificationCode.trim().toUpperCase(),
+                              recipientName: verificationDraft.recipientName.trim(),
+                              projectTitle: verificationDraft.projectTitle.trim(),
+                              type: verificationDraft.type,
+                              issueDate: verificationDraft.issueDate,
+                              validUntil: verificationDraft.validUntil,
+                              status: verificationDraft.status,
+                              architectureStack: verificationDraft.stackText.split(',').map(s => s.trim()).filter(Boolean),
+                              deliverables: verificationDraft.deliverablesText.split(',').map(s => s.trim()).filter(Boolean),
+                              gitCommitHash: verificationDraft.gitCommitHash || 'verified-release',
+                              leadArchitect: verificationDraft.leadArchitect,
+                              issuer: 'TheCodexThrill India Engineering Board',
+                            });
+                            setNewVerificationOpen(false);
+                          }}
+                          className="px-4 py-1.5 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5"
+                        >
+                          <ShieldCheck size={13} />
+                          <span>Issue &amp; Persist Certificate</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {verifications.map((ver) => (
+                      <div key={ver.id} className="p-4 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] space-y-2 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-mono">
+                            <span className="font-bold text-[#dfb15b]">{ver.verificationCode}</span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${ver.status === 'Valid' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`}>
+                              {ver.status}
+                            </span>
+                          </div>
+                          <h4 className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{ver.projectTitle}</h4>
+                          <p className="text-[11px] text-[#5e5d56] dark:text-[#8e908f]">Client: {ver.recipientName} · {ver.type}</p>
+                        </div>
+                        {isSuperAdmin && (
+                          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateVerification(ver.id, {
+                                  status: ver.status === 'Valid' ? 'Revoked' : 'Valid',
+                                })
+                              }
+                              className="text-xs font-mono text-[#c59836] hover:underline"
+                            >
+                              {ver.status === 'Valid' ? 'Mark Revoked' : 'Restore Valid'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteVerification(ver.id)}
+                              className="text-xs font-mono text-rose-500 hover:underline flex items-center gap-1"
+                            >
+                              <Trash2 size={11} />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Contact & Brand Settings CMS */}
               {contentSubTab === 'settings' && (
                 <div className="space-y-6">
@@ -2417,7 +3310,7 @@ export const AdminPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div>
                         <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Primary Phone / WhatsApp</label>
                         <input
@@ -2433,6 +3326,16 @@ export const AdminPage: React.FC = () => {
                           type="email"
                           value={settings.email}
                           onChange={(e) => updateSettings({ ...settings, email: e.target.value })}
+                          className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">SLA Support Email</label>
+                        <input
+                          type="email"
+                          value={settings.supportEmail || ''}
+                          onChange={(e) => updateSettings({ ...settings, supportEmail: e.target.value })}
+                          placeholder="support@thecodexthrill.com"
                           className="w-full px-3 py-2 bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
                         />
                       </div>
@@ -2585,6 +3488,22 @@ export const AdminPage: React.FC = () => {
                         />
                       </div>
                     </div>
+
+                    {isSuperAdmin && (
+                      <div className="pt-3 border-t border-[#e5e2d8] dark:border-[#22262a] flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateSettings(settings);
+                            showToast('Contact, office & brand settings synced to Supabase.');
+                          }}
+                          className="px-4 py-2 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono flex items-center gap-1.5 shadow-sm"
+                        >
+                          <Save size={13} />
+                          <span>Save All Contact &amp; Office Details</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                 </div>
@@ -2627,6 +3546,32 @@ export const AdminPage: React.FC = () => {
 
             return (
               <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e2d8] dark:border-[#22262a]">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8c897f] block">
+                      SUPABASE AUTH &amp; RBAC DIRECTORY
+                    </span>
+                    <h1 className="text-2xl font-black text-[#171714] dark:text-[#f5f4f0] tracking-tight">
+                      Team Members &amp; Identity Governance
+                    </h1>
+                  </div>
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewUserFullName('');
+                        setNewUserEmail('');
+                        setNewUserRole('Developer');
+                        setNewUserModalOpen(true);
+                      }}
+                      className="px-4 py-2 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] text-xs font-bold font-mono shadow-sm flex items-center gap-1.5 w-fit"
+                    >
+                      <Plus size={14} className="stroke-[3]" />
+                      <span>Add / Invite Team Member</span>
+                    </button>
+                  )}
+                </div>
+
                 {/* Filters Row (Screenshot 1) */}
                 <div className="flex flex-wrap items-center gap-2.5 bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-xl p-3 shadow-sm">
                   <div className="flex-1 min-w-[200px]">
@@ -2703,8 +3648,109 @@ export const AdminPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Team Accounts Directory Table */}
-                <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+                {/* Mobile Card Directory (< 768px) — zero hidden columns */}
+                <div className="md:hidden space-y-3">
+                  {filteredTeamUsers.map((usr) => {
+                    const isProtected = Boolean(usr.isSuperAdmin || usr.role === 'Super Admin');
+                    const draftRole = userRoleDrafts[usr.id] ?? (
+                      ['Platform Admin', 'Developer', 'Support Staff'].includes(usr.role)
+                        ? usr.role
+                        : 'No platform role'
+                    );
+                    return (
+                      <div key={usr.id} className="p-4 rounded-2xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] shadow-sm space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-[#171714] dark:text-[#f5f4f0] truncate">{usr.fullName || usr.username}</p>
+                            <p className="text-xs font-mono text-[#8c897f] truncate">{usr.email}</p>
+                          </div>
+                          <span className={`shrink-0 px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                            usr.role === 'Super Admin'
+                              ? 'bg-[#dfb15b]/20 text-[#a0741c] dark:text-[#dfb15b]'
+                              : 'bg-[#ece8de] dark:bg-[#1e2326] text-[#5e5d56] dark:text-[#c7c5bc]'
+                          }`}>
+                            {usr.role}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                            {usr.accessState || 'Active Access'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] text-[#8c897f]">
+                            {usr.mfaVerified ? 'MFA: Verified TOTP' : 'MFA: Pending'}
+                          </span>
+                        </div>
+                        {!isProtected && isSuperAdmin && (
+                          <div className="space-y-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={draftRole}
+                                onChange={(e) => setUserRoleDrafts({ ...userRoleDrafts, [usr.id]: e.target.value as UserRole })}
+                                className="flex-1 px-2.5 py-1.5 bg-[#f6f4ee] dark:bg-[#141719] border border-[#dfdbcf] dark:border-[#262a2d] rounded-lg text-xs font-mono"
+                              >
+                                <option value="No platform role">No platform role</option>
+                                <option value="Platform Admin">Platform Admin</option>
+                                <option value="Developer">Developer</option>
+                                <option value="Support Staff">Support Staff</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => void updateUserRole(usr.id, draftRole)}
+                                className="px-3 py-1.5 rounded-lg bg-[#dfb15b] text-[#171714] text-xs font-mono font-bold"
+                              >
+                                Save Role
+                              </button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingUser(usr);
+                                  setEditUserFullName(usr.fullName || usr.username || '');
+                                  setEditUserRoleDraft(draftRole);
+                                  setEditUserModalOpen(true);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#f6f4ee] dark:bg-[#141719] border border-[#dfdbcf] dark:border-[#282d30] text-xs font-mono font-medium flex items-center gap-1"
+                              >
+                                <Edit3 size={12} />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void revokeUserAccess(usr.id, usr.accessState === 'Revoked')}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#f6f4ee] dark:bg-[#141719] border border-[#dfdbcf] dark:border-[#282d30] text-xs font-mono font-medium"
+                              >
+                                {usr.accessState === 'Revoked' ? 'Restore Access' : 'Revoke Access'}
+                              </button>
+                              {!usr.hasOrgRecords && (usr.canPermanentlyDelete ?? true) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const expectedPhrase = `DELETE ${usr.email}`;
+                                    const entered = window.prompt(
+                                      `Permanent Supabase Auth deletion cannot be undone.\nType "${expectedPhrase}" to permanently delete ${usr.email}:`,
+                                    );
+                                    if (entered === expectedPhrase) {
+                                      void deleteUser(usr.id, usr.email, entered);
+                                    } else if (entered !== null) {
+                                      showToast('Deletion cancelled: confirmation phrase did not match.');
+                                    }
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg border border-rose-300 dark:border-rose-900/50 text-xs font-mono text-rose-600 dark:text-rose-400"
+                                >
+                                  Delete User
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Team Accounts Directory Table (Desktop & Scrollable) */}
+                <div className="hidden md:block bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -2881,6 +3927,21 @@ export const AdminPage: React.FC = () => {
                               ) : (
                                 <div className="space-y-1.5">
                                   <div className="flex flex-wrap items-center gap-1.5">
+                                    {isSuperAdmin && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingUser(usr);
+                                          setEditUserFullName(usr.fullName || username || '');
+                                          setEditUserRoleDraft(draftRole);
+                                          setEditUserModalOpen(true);
+                                        }}
+                                        className="px-2.5 py-1 rounded bg-white dark:bg-[#141719] hover:bg-[#ece8de] dark:hover:bg-[#1a1f23] border border-[#dfdbcf] dark:border-[#282d30] text-[11px] font-mono text-[#c59836] font-medium transition-colors flex items-center gap-1"
+                                      >
+                                        <Edit3 size={11} />
+                                        <span>Edit</span>
+                                      </button>
+                                    )}
                                     {isSuperAdmin && (
                                       <button
                                         onClick={() => void revokeUserAccess(usr.id, usr.accessState === 'Revoked')}
@@ -3096,7 +4157,7 @@ export const AdminPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -3167,20 +4228,32 @@ export const AdminPage: React.FC = () => {
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 font-mono">
                 <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
-                  <span className="text-[10px] uppercase text-[#8c897f]">EDGE P99 LATENCY</span>
-                  <span className="text-3xl font-extrabold text-[#c59836] block mt-1">18ms</span>
+                  <span className="text-[10px] uppercase text-[#8c897f]">LIVE DB PING</span>
+                  <span className="text-3xl font-extrabold text-[#c59836] block mt-1">
+                    {dbTestResult
+                      ? `${dbTestResult.latencyMs}ms`
+                      : workspaceTelemetry
+                        ? `${workspaceTelemetry.dbLatencyMs}ms`
+                        : '—'}
+                  </span>
                 </div>
                 <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
-                  <span className="text-[10px] uppercase text-[#8c897f]">CLS PERFORMANCE</span>
-                  <span className="text-3xl font-extrabold text-emerald-600 block mt-1">0.000</span>
+                  <span className="text-[10px] uppercase text-[#8c897f]">TASK COMPLETION</span>
+                  <span className="text-3xl font-extrabold text-emerald-600 block mt-1">
+                    {workspaceTelemetry?.taskCompletionRate ?? taskCompletionRate}%
+                  </span>
                 </div>
                 <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
-                  <span className="text-[10px] uppercase text-[#8c897f]">AI THROUGHPUT</span>
-                  <span className="text-3xl font-extrabold text-purple-600 block mt-1">1,420/hr</span>
+                  <span className="text-[10px] uppercase text-[#8c897f]">COLLECTED REVENUE</span>
+                  <span className="text-3xl font-extrabold text-purple-600 block mt-1">
+                    ${totalBilledCollected.toLocaleString()}
+                  </span>
                 </div>
                 <div className="p-5 rounded-xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#24292d] shadow-sm">
-                  <span className="text-[10px] uppercase text-[#8c897f]">SLA COMPLIANCE</span>
-                  <span className="text-3xl font-extrabold text-emerald-600 block mt-1">99.99%</span>
+                  <span className="text-[10px] uppercase text-[#8c897f]">SECURITY ASSURANCE</span>
+                  <span className="text-3xl font-extrabold text-emerald-600 block mt-1">
+                    {currentUser?.mfaVerified ? 'AAL2' : 'AAL1'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -3255,8 +4328,76 @@ export const AdminPage: React.FC = () => {
                 </select>
               </div>
 
+              {/* Mobile Leads Cards (< 768px) */}
+              <div className="md:hidden space-y-3">
+                {filteredLeads.map((lead) => (
+                  <div key={lead.id} className="p-4 rounded-2xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] shadow-sm space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#171714] dark:text-[#f5f4f0] truncate">{lead.clientName}</p>
+                        <p className="text-xs text-[#5e5d56] dark:text-[#8e908f] truncate">{lead.company} · {lead.email}</p>
+                        {lead.phone && lead.phone !== 'Not provided' && (
+                          <p className="text-[11px] font-mono text-[#8c897f] mt-0.5">{lead.phone}</p>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-xs font-mono font-bold text-[#c59836]">{lead.budgetRange}</span>
+                    </div>
+                    <div className="text-xs text-[#5e5d56] dark:text-[#b4b2aa] space-y-1">
+                      <p className="font-semibold text-[#171714] dark:text-[#f5f4f0]">{lead.serviceInterested} · {lead.timeline}</p>
+                      <p className="line-clamp-2">{lead.message}</p>
+                    </div>
+                    {isSuperAdmin ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                        <select
+                          value={lead.status}
+                          onChange={(e) => updateLeadStatus(lead.id, e.target.value as any)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#ece8de] dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono font-semibold"
+                        >
+                          <option value="New">New</option>
+                          <option value="Contacted">Contacted</option>
+                          <option value="Proposal Sent">Proposal Sent</option>
+                          <option value="Won">Won</option>
+                          <option value="Archived">Archived</option>
+                        </select>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => resendLeadEmailNotification(lead.id)}
+                            className="p-2 rounded-lg bg-[#f6f4ee] dark:bg-[#15181a] text-[#8c897f] hover:text-emerald-500"
+                            aria-label="Resend lead email"
+                          >
+                            <Mail size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLead(lead);
+                              setEditLeadModalOpen(true);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#f6f4ee] dark:bg-[#15181a] text-xs font-mono text-[#c59836] flex items-center gap-1"
+                          >
+                            <Edit3 size={12} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteLead(lead.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-xs font-mono text-rose-500 flex items-center gap-1"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] font-mono text-[#8c897f] block">Read-only</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
               {/* Leads Table */}
-              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+              <div className="hidden md:block bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -3654,13 +4795,14 @@ export const AdminPage: React.FC = () => {
 
               {/* Active & Historical Invitations */}
               {invitations.length > 0 && (
-                <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+                <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                   <div className="px-4 py-3 border-b border-[#e5e2d8] dark:border-[#22262a] flex items-center justify-between">
                     <span className="text-xs font-mono uppercase tracking-wider text-[#8c897f] font-bold">
                       Platform Invitations ({invitations.length})
                     </span>
                   </div>
-                  <table className="w-full text-left border-collapse text-xs">
+                  <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
                         <th className="p-3">Email</th>
@@ -3705,12 +4847,86 @@ export const AdminPage: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
 
+              {/* Mobile Roles Cards (< 768px) */}
+              <div className="md:hidden space-y-3">
+                {users.map((usr) => {
+                  const assignableRole = (['Platform Admin', 'Developer', 'Support Staff'].includes(usr.role)
+                    ? usr.role
+                    : 'No platform role') as UserRole;
+                  return (
+                    <div key={usr.id} className="p-4 rounded-2xl bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] shadow-sm space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#171714] dark:text-[#f5f4f0] block text-sm truncate">{usr.fullName}</span>
+                          <span className="text-xs text-[#8c897f] font-mono block truncate">{usr.email}</span>
+                        </div>
+                        <span className={`shrink-0 text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${usr.role === 'Super Admin' ? 'bg-[#c59836]/20 text-[#a0741c] dark:text-[#dfb15b] border border-[#c59836]/40' : 'bg-[#ece8de] dark:bg-[#1c2022] text-[#5e5d56] dark:text-[#8e908f]'}`}>
+                          {usr.role}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#8c897f]">
+                        <span>{usr.orgName || 'Global Platform'}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{usr.mfaVerified ? 'AAL2 Verified' : 'Standard'}</span>
+                      </div>
+                      {isSuperAdmin && !usr.isSuperAdmin && usr.role !== 'Super Admin' && (
+                        <div className="space-y-2 pt-2 border-t border-[#e5e2d8] dark:border-[#22262a]">
+                          <select
+                            value={assignableRole}
+                            onChange={(e) => void updateUserRole(usr.id, e.target.value as any)}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#ece8de] dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono"
+                          >
+                            <option value="No platform role">No platform role</option>
+                            <option value="Platform Admin">Platform Admin</option>
+                            <option value="Developer">Developer</option>
+                            <option value="Support Staff">Support Staff</option>
+                          </select>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingUser(usr);
+                                setEditUserFullName(usr.fullName);
+                                setEditUserRoleDraft(assignableRole);
+                                setEditUserModalOpen(true);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#f6f4ee] dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#262a2d] text-xs font-mono text-[#c59836] flex items-center gap-1"
+                            >
+                              <Edit3 size={12} />
+                              <span>Edit User &amp; Role</span>
+                            </button>
+                            {!usr.hasOrgRecords && (usr.canPermanentlyDelete ?? true) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const expectedPhrase = `DELETE ${usr.email}`;
+                                  const entered = window.prompt(
+                                    `Type "${expectedPhrase}" to permanently delete ${usr.email}:`,
+                                  );
+                                  if (entered === expectedPhrase) {
+                                    void deleteUser(usr.id, usr.email, entered);
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-xs font-mono text-rose-500 flex items-center gap-1"
+                              >
+                                <Trash2 size={12} />
+                                <span>Delete</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
               {/* Users Directory Table */}
-              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="hidden md:block bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
+                <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
                       <th className="p-3.5">User Identity</th>
@@ -3751,6 +4967,23 @@ export const AdminPage: React.FC = () => {
                                 <option value="Developer">Developer</option>
                                 <option value="Support Staff">Support Staff</option>
                               </select>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingUser(usr);
+                                  setEditUserFullName(usr.fullName);
+                                  setEditUserRoleDraft(
+                                    (['Platform Admin', 'Developer', 'Support Staff'].includes(usr.role)
+                                      ? usr.role
+                                      : 'No platform role') as UserRole,
+                                  );
+                                  setEditUserModalOpen(true);
+                                }}
+                                className="p-1 text-[#8c897f] hover:text-[#c59836] rounded"
+                                title="Edit user profile & role"
+                              >
+                                <Edit3 size={13} />
+                              </button>
                               {!usr.hasOrgRecords && (usr.canPermanentlyDelete ?? true) && (
                                 <button
                                   onClick={() => {
@@ -3795,7 +5028,7 @@ export const AdminPage: React.FC = () => {
                 {isSuperAdmin && (
                   <button
                     onClick={() => {
-                      setInvoiceClientName('The Hyzinea');
+                      setInvoiceClientName(clients[0]?.name || '');
                       setInvoiceAmount(5000);
                       setInvoiceService('Engineering Platform Sprint');
                       setNewInvoiceModalOpen(true);
@@ -3808,7 +5041,7 @@ export const AdminPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-white dark:bg-[#101212] border border-[#e5e2d8] dark:border-[#22262a] rounded-2xl overflow-x-auto shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#fbfaf7] dark:bg-[#141719] border-b border-[#e5e2d8] dark:border-[#22262a] text-[10px] font-mono text-[#8c897f] uppercase">
@@ -3968,7 +5201,7 @@ export const AdminPage: React.FC = () => {
                 </div>
 
                 <div className="pt-4 flex justify-between items-center border-t border-[#e5e2d8] dark:border-[#22262a]">
-                  <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">Settings synchronized to reactive local storage.</span>
+                  <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">Settings &amp; governance synchronized with Supabase PostgreSQL.</span>
                   <button onClick={resetToDefaults} className="text-xs font-mono text-rose-500 hover:underline">
                     Reset System to Initial Defaults
                   </button>
@@ -4237,8 +5470,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW SALES LEAD */}
       {/* =============================================================== */}
       {newLeadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Inbox size={16} className="text-[#c59836]" />
@@ -4248,7 +5481,7 @@ export const AdminPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateLead} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Client Full Name *</label>
                   <input
@@ -4256,7 +5489,7 @@ export const AdminPage: React.FC = () => {
                     required
                     value={newLeadName}
                     onChange={(e) => setNewLeadName(e.target.value)}
-                    placeholder="e.g. Jems Mkt"
+                    placeholder="e.g. Aarav Sharma"
                     className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
                   />
                 </div>
@@ -4267,35 +5500,76 @@ export const AdminPage: React.FC = () => {
                     required
                     value={newLeadEmail}
                     onChange={(e) => setNewLeadEmail(e.target.value)}
-                    placeholder="jems@itcloudtech.com"
+                    placeholder="client@company.in"
                     className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Phone / WhatsApp</label>
+                  <input
+                    type="text"
+                    value={newLeadPhone}
+                    onChange={(e) => setNewLeadPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  />
+                </div>
                 <div>
                   <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Company / Organization</label>
                   <input
                     type="text"
                     value={newLeadCompany}
                     onChange={(e) => setNewLeadCompany(e.target.value)}
-                    placeholder="Information Technology"
+                    placeholder="Enterprise / Startup Name"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Service / Capability</label>
+                  <input
+                    type="text"
+                    value={newLeadService}
+                    onChange={(e) => setNewLeadService(e.target.value)}
                     className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
                   />
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Budget Range</label>
-                  <select
+                  <input
+                    type="text"
                     value={newLeadBudget}
                     onChange={(e) => setNewLeadBudget(e.target.value)}
+                    placeholder="₹3,00,000 / $5,000"
                     className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
-                  >
-                    <option value="$10,000 – $25,000">$10,000 – $25,000</option>
-                    <option value="$25,000 – $50,000">$25,000 – $50,000</option>
-                    <option value="$50,000+">$50,000+</option>
-                  </select>
+                  />
                 </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Target Timeline</label>
+                  <input
+                    type="text"
+                    value={newLeadTimeline}
+                    onChange={(e) => setNewLeadTimeline(e.target.value)}
+                    placeholder="Within 4 Weeks"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Scope Notes / Message</label>
+                <textarea
+                  rows={2}
+                  value={newLeadMessage}
+                  onChange={(e) => setNewLeadMessage(e.target.value)}
+                  placeholder="Project requirements and milestones..."
+                  className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
+                />
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -4309,8 +5583,8 @@ export const AdminPage: React.FC = () => {
 
       {/* MODAL: SUPPORT TICKET */}
       {newTicketModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <HelpCircle size={16} className="text-[#c59836]" />
@@ -4367,8 +5641,8 @@ export const AdminPage: React.FC = () => {
 
       {/* MODAL: NEW SERVICE */}
       {newServiceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Globe size={16} className="text-[#c59836]" />
@@ -4436,8 +5710,8 @@ export const AdminPage: React.FC = () => {
 
       {/* MODAL: NEW CLIENT ORGANIZATION */}
       {newClientModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Building2 size={16} className="text-[#c59836]" />
@@ -4494,8 +5768,8 @@ export const AdminPage: React.FC = () => {
 
       {/* MODAL: NEW PROJECT */}
       {newProjModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <FolderGit2 size={16} className="text-[#c59836]" />
@@ -4553,8 +5827,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT SALES LEAD */}
       {/* =============================================================== */}
       {editLeadModalOpen && editingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Inbox size={16} className="text-[#c59836]" />
@@ -4568,7 +5842,7 @@ export const AdminPage: React.FC = () => {
               updateLead(editingLead.id, editingLead);
               setEditLeadModalOpen(false);
             }} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Client Name</label>
                   <input
@@ -4591,13 +5865,34 @@ export const AdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Phone / WhatsApp</label>
+                  <input
+                    type="text"
+                    value={editingLead.phone || ''}
+                    onChange={(e) => setEditingLead({ ...editingLead, phone: e.target.value })}
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  />
+                </div>
                 <div>
                   <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Company</label>
                   <input
                     type="text"
                     value={editingLead.company}
                     onChange={(e) => setEditingLead({ ...editingLead, company: e.target.value })}
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Practice Area / Service</label>
+                  <input
+                    type="text"
+                    value={editingLead.serviceInterested}
+                    onChange={(e) => setEditingLead({ ...editingLead, serviceInterested: e.target.value })}
                     className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
                   />
                 </div>
@@ -4617,13 +5912,34 @@ export const AdminPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Budget Allocation</label>
+                  <input
+                    type="text"
+                    value={editingLead.budgetRange}
+                    onChange={(e) => setEditingLead({ ...editingLead, budgetRange: e.target.value })}
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Sprint Timeline</label>
+                  <input
+                    type="text"
+                    value={editingLead.timeline || ''}
+                    onChange={(e) => setEditingLead({ ...editingLead, timeline: e.target.value })}
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Budget Allocation</label>
-                <input
-                  type="text"
-                  value={editingLead.budgetRange}
-                  onChange={(e) => setEditingLead({ ...editingLead, budgetRange: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Inquiry Notes / SOW</label>
+                <textarea
+                  rows={2}
+                  value={editingLead.message || ''}
+                  onChange={(e) => setEditingLead({ ...editingLead, message: e.target.value })}
+                  className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
                 />
               </div>
 
@@ -4640,8 +5956,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT CLIENT ACCOUNT */}
       {/* =============================================================== */}
       {editClientModalOpen && editingClient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Building2 size={16} className="text-[#c59836]" />
@@ -4726,8 +6042,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT PROJECT */}
       {/* =============================================================== */}
       {editProjectModalOpen && editingProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <FolderGit2 size={16} className="text-[#c59836]" />
@@ -4813,8 +6129,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW SPRINT TASK */}
       {/* =============================================================== */}
       {newTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <CheckSquare size={16} className="text-[#c59836]" />
@@ -4884,8 +6200,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT SPRINT TASK */}
       {/* =============================================================== */}
       {editTaskModalOpen && editingTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <CheckSquare size={16} className="text-[#c59836]" />
@@ -4972,8 +6288,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT SUPPORT TICKET */}
       {/* =============================================================== */}
       {editTicketModalOpen && editingTicket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <HelpCircle size={16} className="text-[#c59836]" />
@@ -5039,8 +6355,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW INVOICE */}
       {/* =============================================================== */}
       {newInvoiceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <CreditCard size={16} className="text-[#c59836]" />
@@ -5107,8 +6423,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT INVOICE */}
       {/* =============================================================== */}
       {editInvoiceModalOpen && editingInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <CreditCard size={16} className="text-[#c59836]" />
@@ -5182,8 +6498,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW BLOG ARTICLE */}
       {/* =============================================================== */}
       {newBlogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <BookOpen size={16} className="text-[#c59836]" />
@@ -5243,8 +6559,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT BLOG ARTICLE */}
       {/* =============================================================== */}
       {editBlogModalOpen && editingBlog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <BookOpen size={16} className="text-[#c59836]" />
@@ -5303,8 +6619,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT SERVICE */}
       {/* =============================================================== */}
       {editServiceModalOpen && editingService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Globe size={16} className="text-[#c59836]" />
@@ -5373,8 +6689,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW CASE STUDY */}
       {/* =============================================================== */}
       {newCaseStudyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Briefcase size={16} className="text-[#c59836]" />
@@ -5523,7 +6839,7 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT CASE STUDY */}
       {/* =============================================================== */}
       {editCaseStudyModalOpen && editingCaseStudy && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
@@ -5653,8 +6969,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW MEGA MENU ITEM */}
       {/* =============================================================== */}
       {newMenuItemModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-[#c59836]" />
@@ -5737,8 +7053,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT MEGA MENU ITEM */}
       {/* =============================================================== */}
       {editMenuItemModalOpen && editingMenuItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-[#c59836]" />
@@ -5812,8 +7128,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW ARCHITECTURE PILLAR */}
       {/* =============================================================== */}
       {newPillarModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Cpu size={16} className="text-[#c59836]" />
@@ -5885,8 +7201,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT ARCHITECTURE PILLAR */}
       {/* =============================================================== */}
       {editPillarModalOpen && editingPillar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Cpu size={16} className="text-[#c59836]" />
@@ -5950,8 +7266,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW LEADERSHIP MEMBER */}
       {/* =============================================================== */}
       {newLeaderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Users size={16} className="text-[#c59836]" />
@@ -6032,8 +7348,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT LEADERSHIP MEMBER */}
       {/* =============================================================== */}
       {editLeaderModalOpen && editingLeader && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Users size={16} className="text-[#c59836]" />
@@ -6103,8 +7419,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW TECH STACK ITEM */}
       {/* =============================================================== */}
       {newTechModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Terminal size={16} className="text-[#c59836]" />
@@ -6176,8 +7492,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT TECH STACK ITEM */}
       {/* =============================================================== */}
       {editTechModalOpen && editingTech && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Terminal size={16} className="text-[#c59836]" />
@@ -6241,8 +7557,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW TESTIMONIAL */}
       {/* =============================================================== */}
       {newTestimonialModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <MessageSquare size={16} className="text-[#c59836]" />
@@ -6327,8 +7643,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT TESTIMONIAL */}
       {/* =============================================================== */}
       {editTestimonialModalOpen && editingTestimonial && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <MessageSquare size={16} className="text-[#c59836]" />
@@ -6388,8 +7704,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW USER IDENTITY */}
       {/* =============================================================== */}
       {newUserModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Users size={16} className="text-[#c59836]" />
@@ -6460,11 +7776,87 @@ export const AdminPage: React.FC = () => {
       )}
 
       {/* =============================================================== */}
+      {/* MODAL: EDIT TEAM MEMBER / USER PROFILE & ROLE */}
+      {/* =============================================================== */}
+      {editUserModalOpen && editingUser && (
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
+              <div className="flex items-center gap-2">
+                <Users size={16} className="text-[#c59836]" />
+                <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Edit Team Member &amp; Role</h3>
+              </div>
+              <button type="button" onClick={() => setEditUserModalOpen(false)} className="text-[#8c897f]" aria-label="Close modal"><X size={16} /></button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!editingUser) return;
+                if (editUserFullName.trim() && editUserFullName.trim() !== editingUser.fullName) {
+                  await updateUserProfile(editingUser.id, editUserFullName.trim());
+                }
+                const currentAssignable = (['Platform Admin', 'Developer', 'Support Staff'].includes(editingUser.role)
+                  ? editingUser.role
+                  : 'No platform role') as UserRole;
+                if (!editingUser.isSuperAdmin && editingUser.role !== 'Super Admin' && editUserRoleDraft !== currentAssignable) {
+                  await updateUserRole(editingUser.id, editUserRoleDraft);
+                }
+                setEditUserModalOpen(false);
+                setEditingUser(null);
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editUserFullName}
+                  onChange={(e) => setEditUserFullName(e.target.value)}
+                  className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Email Identity (Read-Only Auth Key)</label>
+                <input
+                  type="email"
+                  disabled
+                  value={editingUser.email}
+                  className="w-full px-3 py-2 bg-[#ece8de]/70 dark:bg-[#15181a] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono opacity-80"
+                />
+              </div>
+              {!editingUser.isSuperAdmin && editingUser.role !== 'Super Admin' && (
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#8c897f] mb-1">Assigned Platform Role</label>
+                  <select
+                    value={editUserRoleDraft}
+                    onChange={(e) => setEditUserRoleDraft(e.target.value as UserRole)}
+                    className="w-full px-3 py-2 bg-white dark:bg-[#181b1d] border border-[#dfdbcf] dark:border-[#282d30] rounded-lg text-xs font-mono"
+                  >
+                    <option value="No platform role">No platform role</option>
+                    <option value="Platform Admin">Platform Admin</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Support Staff">Support Staff</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button type="button" onClick={() => setEditUserModalOpen(false)} className="px-4 py-2 rounded-lg bg-[#ece8de] dark:bg-[#181b1d] text-xs font-mono text-[#5e5d56]">Cancel</button>
+                <button type="submit" className="px-4 py-2 rounded-lg bg-[#dfb15b] hover:bg-[#cf9e42] text-[#171714] font-bold text-xs font-mono">Save Member Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =============================================================== */}
       {/* MODAL: NEW FILE MANIFEST */}
       {/* =============================================================== */}
       {newFileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Upload size={16} className="text-[#c59836]" />
@@ -6509,8 +7901,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: NEW HERO SLIDE (Screenshot 2 CMS) */}
       {/* =============================================================== */}
       {newSlideModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-[#c59836]" />
@@ -6591,8 +7983,8 @@ export const AdminPage: React.FC = () => {
       {/* MODAL: EDIT HERO SLIDE (Screenshot 2 CMS) */}
       {/* =============================================================== */}
       {editSlideModalOpen && editingSlide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="my-auto max-h-[90dvh] overflow-y-auto bg-[#f6f4ee] dark:bg-[#121517] border border-[#e5e2d8] dark:border-[#24292d] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e2d8] dark:border-[#24292d]">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-[#c59836]" />

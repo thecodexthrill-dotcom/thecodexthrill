@@ -37,7 +37,8 @@ export const PortalPage: React.FC = () => {
     theme,
     toggleTheme,
     logout,
-    updateUserPassword
+    updateUserPassword,
+    settings
   } = useCompany();
 
   // Active sub-tab in Client Portal
@@ -117,7 +118,7 @@ export const PortalPage: React.FC = () => {
     submitLead({
       clientName: currentUser.fullName,
       email: currentUser.email,
-      phone: '+91 99176 70047',
+      phone: settings.phone || 'Not provided',
       company: orgName,
       serviceInterested: `[PORTAL TICKET: ${ticketPriority}] ${ticketSubject}`,
       budgetRange: 'Active Enterprise Retainer',
@@ -518,12 +519,12 @@ export const PortalPage: React.FC = () => {
                 </p>
                 <div className="pt-2 flex flex-col gap-1 text-xs font-mono">
                   <a
-                    href="mailto:support@thecodexthrill.com"
+                    href={`mailto:${settings.supportEmail || settings.email}`}
                     className="text-[#dfb15b] hover:underline"
                   >
-                    support@thecodexthrill.com
+                    {settings.supportEmail || settings.email}
                   </a>
-                  <span className="text-[#68675f] dark:text-[#8e908f]">+91 99176 70047 (Priority Desk)</span>
+                  <span className="text-[#68675f] dark:text-[#8e908f]">{settings.phone} (Priority Desk)</span>
                 </div>
               </div>
 

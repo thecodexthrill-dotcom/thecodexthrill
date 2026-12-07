@@ -107,8 +107,9 @@ export const supabaseStorageService = {
    */
   subscribeToCloudChanges(onUpdate: (slug: string, content: any) => void) {
     try {
+      const channelName = `public:cms_pages_realtime:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
       const channel = supabase
-        .channel("public:cms_pages_realtime")
+        .channel(channelName)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "cms_pages" },
@@ -130,7 +131,7 @@ export const supabaseStorageService = {
         .subscribe();
 
       return () => {
-        supabase.removeChannel(channel);
+        void supabase.removeChannel(channel);
       };
     } catch (err) {
       console.warn("[Supabase Realtime] Subscribe failed:", err);

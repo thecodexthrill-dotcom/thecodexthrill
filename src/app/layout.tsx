@@ -11,62 +11,44 @@ import "./globals.css";
 const structuredData = [
   {
     "@context": "https://schema.org",
-    "@type": "Corporation",
+    "@type": ["Corporation", "ProfessionalService"],
+    "@id": `${SITE_ORIGIN}/#organization`,
     "name": "TheCodexThrill",
-    "legalName": "TheCodexThrill Technologies",
+    "legalName": "TheCodexThrill Technologies India",
     "alternateName": [
-      "TheCodexThrill Software Company",
-      "TheCodexThrill Agra",
-      "TheCodexThrill Mathura"
+      "TheCodexThrill India",
+      "TheCodexThrill Technologies",
+      "TheCodexThrill Software Engineering",
+      "TheCodexThrill Enterprise Web & AI Studio"
     ],
     "url": "https://thecodexthrill.com/",
-    "logo": "https://thecodexthrill.com/favicon.svg",
-    "description": "TheCodexThrill is the leading software development and IT solutions company in Agra and Mathura, Uttar Pradesh, India. Specializing in high-performance web platforms (Next.js 15, React 19), mobile applications (iOS and Android with React Native and Flutter), autonomous AI agents (Gemini API, Claude API, RAG), and multi-tenant cloud microservices.",
+    "logo": "https://thecodexthrill.com/icon.svg",
+    "image": "https://thecodexthrill.com/icon.svg",
+    "description": "TheCodexThrill is an India-based enterprise software, web platform, mobile application, CRM automation, UI/UX accessibility, and autonomous AI engineering company serving startups and global enterprises with 100% IP ownership and a 6-month active code warranty.",
     "telephone": "+91-9917670047",
     "email": "contact@thecodexthrill.com",
     "priceRange": "₹₹ - $$$",
-    "address": [
-      {
-        "@type": "PostalAddress",
-        "streetAddress": "Commercial Complex, Sanjay Place / MG Road",
-        "addressLocality": "Agra",
-        "addressRegion": "Uttar Pradesh",
-        "postalCode": "282002",
-        "addressCountry": "IN"
-      },
-      {
-        "@type": "PostalAddress",
-        "streetAddress": "Krishna Nagar Tech Corridor",
-        "addressLocality": "Mathura",
-        "addressRegion": "Uttar Pradesh",
-        "postalCode": "281001",
-        "addressCountry": "IN"
-      }
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "India",
+      "addressRegion": "Uttar Pradesh & NCR",
+      "addressCountry": "IN"
+    },
+    "areaServed": [
+      { "@type": "Country", "name": "India" },
+      { "@type": "Place", "name": "Worldwide" }
     ],
-    "geo": [
-      {
-        "@type": "GeoCoordinates",
-        "latitude": 27.1767,
-        "longitude": 78.0081
-      },
-      {
-        "@type": "GeoCoordinates",
-        "latitude": 27.4924,
-        "longitude": 77.6737
-      }
-    ],
-    "areaServed": ["Agra", "Mathura", "Uttar Pradesh", "India", "Worldwide"],
     "knowsAbout": [
-      "Enterprise Web Development",
-      "Next.js 15 App Router",
-      "React 19 & TypeScript",
-      "Mobile App Development",
-      "React Native & Flutter",
+      "Custom Web Application Development",
+      "Next.js & React Enterprise Architecture",
+      "iOS & Android Mobile App Development",
+      "React Native & Flutter Engineering",
+      "Autonomous AI Agents & RAG Pipelines",
+      "CRM & Workflow Automation Engineering",
+      "UI/UX Design Systems & WCAG 2.1 Accessibility",
+      "Technical SEO & E-Commerce Performance",
       "PostgreSQL Multi-Tenant Row-Level Security",
-      "Autonomous AI Agents & RAG",
-      "Cloud Microservices & Kubernetes",
-      "FinTech Escrow Architecture",
-      "HealthTech Telemedicine Systems"
+      "Cloud Microservices & DevOps"
     ]
   },
   {
@@ -75,10 +57,10 @@ const structuredData = [
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Which is the best software development and IT company in Agra and Mathura?",
+        "name": "What makes TheCodexThrill a trusted India-based software development company?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "TheCodexThrill is recognized as Agra and Mathura's #1 software development and IT solutions company. With its Global Head Office in Agra (Sanjay Place) and Regional AI Lab in Mathura (Krishna Nagar), TheCodexThrill architects enterprise web platforms, cross-platform mobile apps, and autonomous AI agents backed by a 6-month active SLA code warranty."
+          "text": "TheCodexThrill (thecodexthrill.com) is an India-based software engineering studio delivering high-performance Next.js web platforms, iOS and Android mobile apps, CRM automation, WCAG-accessible UI/UX systems, and autonomous AI agents with 100% client IP ownership and a 6-month active code warranty."
         }
       },
       {
@@ -99,18 +81,18 @@ const structuredData = [
       },
       {
         "@type": "Question",
-        "name": "How does TheCodexThrill price software projects for Indian and international clients?",
+        "name": "How does TheCodexThrill structure its 6-stage software delivery process?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "TheCodexThrill uses transparent, fixed-sprint pricing. The location-aware project estimator auto-detects user geography to provide realistic pricing in Indian Rupees (₹ INR) for Indian clients and US Dollars ($ USD) for global partners with clear milestone deliverables."
+          "text": "Every web, mobile, CRM, or AI project moves through six verified engineering stages: Discovery & Architecture Audit, Technical Planning & Scope Lock, UI/UX Design Systems & Accessibility, Full-Stack & AI Development, Automated QA & Security Verification, and Cloud Deployment with 6-month active support."
         }
       },
       {
         "@type": "Question",
-        "name": "What technologies does TheCodexThrill specialize in?",
+        "name": "How can clients verify TheCodexThrill delivery certificates and warranties?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "TheCodexThrill specializes in Next.js 15, React 19, TypeScript, PostgreSQL Multi-Tenant Row-Level Security, React Native, Flutter, Python, Gemini API, Claude API, FastAPI, Docker, and Kubernetes."
+          "text": "Every completed milestone and released codebase includes a verifiable certificate ID and commit hash that can be checked publicly on thecodexthrill.com/verify."
         }
       }
     ]
@@ -120,47 +102,83 @@ const structuredData = [
     "@type": "WebSite",
     "@id": `${SITE_ORIGIN}/#website`,
     "name": "TheCodexThrill",
+    "alternateName": "TheCodexThrill India",
     "url": "https://thecodexthrill.com/",
-    "publisher": { "@id": `${SITE_ORIGIN}/#organization` }
+    "inLanguage": "en-IN",
+    "publisher": { "@id": `${SITE_ORIGIN}/#organization` },
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": `${SITE_ORIGIN}/verify?code={search_term_string}`
+      },
+      "query-input": "required name=search_term_string"
+    }
   }
 ];
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: "TheCodexThrill — #1 Software Development & IT Company in Agra & Mathura | Enterprise Web, Mobile Apps & AI Platforms",
+    default: "TheCodexThrill — India's Enterprise Web, Mobile App, CRM & AI Software Development Company",
     template: "%s | TheCodexThrill",
   },
   description:
-    "TheCodexThrill is Agra & Mathura's premier software development and IT company. Headquartered in Agra with AI Lab in Mathura, we architect enterprise web platforms, iOS/Android mobile apps, autonomous AI agents, and secure cloud microservices with 6-month active SLA warranty.",
+    "TheCodexThrill (thecodexthrill.com) is an India-based software development company building scalable Next.js web apps, iOS/Android mobile applications, CRM workflow automation, accessible UI/UX systems, technical SEO platforms, and autonomous AI agents with 100% IP ownership.",
   keywords: [
-    "software company agra",
-    "it company mathura",
-    "best software development company in agra",
-    "top it companies in mathura",
-    "software developers agra",
-    "web development company agra",
-    "mobile app developers mathura",
-    "ai agent development india",
-    "nextjs developers agra",
-    "thecodexthrill",
-    "enterprise software engineering",
-    "agra it hub"
+    "TheCodexThrill",
+    "thecodexthrill.com",
+    "TheCodexThrill India",
+    "software development company in India",
+    "custom web application development India",
+    "mobile app development company India",
+    "enterprise AI agent development India",
+    "Next.js development company India",
+    "CRM workflow automation development India",
+    "UI UX design system agency India",
+    "technical SEO web performance engineering",
+    "full stack software agency India"
   ],
   applicationName: "TheCodexThrill",
+  alternates: {
+    canonical: SITE_ORIGIN,
+    languages: {
+      "en-IN": SITE_ORIGIN,
+      "en-US": SITE_ORIGIN,
+      "x-default": SITE_ORIGIN,
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     type: "website",
+    locale: "en_IN",
     siteName: "TheCodexThrill",
-    title: "TheCodexThrill — #1 Software Development & IT Company in Agra & Mathura",
+    title: "TheCodexThrill — India's Enterprise Web, Mobile App, CRM & AI Engineering Company",
     description:
-      "Enterprise web platforms, iOS/Android mobile apps, autonomous AI agents, and mission-critical cloud microservices engineered with 100% IP ownership and 6-month active warranty.",
+      "India-based software engineering studio delivering Next.js web platforms, React Native/Flutter mobile apps, CRM automation, accessible UI/UX, and autonomous AI systems with 100% IP ownership.",
     url: SITE_ORIGIN,
+    images: [
+      {
+        url: `${SITE_ORIGIN}/icon.svg`,
+        alt: "TheCodexThrill India Software Engineering",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TheCodexThrill — #1 Software Development & IT Company in Agra & Mathura",
+    title: "TheCodexThrill — India's Enterprise Web, Mobile App, CRM & AI Engineering Company",
     description:
-      "Enterprise web platforms, iOS/Android mobile apps, autonomous AI agents, and mission-critical cloud microservices engineered with 100% IP ownership and 6-month active warranty.",
+      "India-based software engineering studio delivering Next.js web platforms, mobile apps, CRM automation, accessible UI/UX, and autonomous AI agents with 6-month active warranty.",
   },
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
   manifest: "/manifest.webmanifest",
@@ -170,10 +188,9 @@ export const metadata: Metadata = {
     title: "TheCodexThrill",
   },
   other: {
-    "geo.region": "IN-UP",
-    "geo.placename": "Agra, Mathura, Uttar Pradesh, India",
-    "geo.position": "27.1767;78.0081",
-    "ICBM": "27.1767, 78.0081"
+    "geo.region": "IN",
+    "geo.placename": "India",
+    "content-language": "en-IN",
   }
 };
 
@@ -191,9 +208,9 @@ export default function RootLayout({
   return (
     <html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning>
       <head>
-        {structuredData.map((entry) => (
+        {structuredData.map((entry, idx) => (
           <script
-            key={entry["@type"]}
+            key={Array.isArray(entry["@type"]) ? entry["@type"].join("-") : entry["@type"] || idx}
             type="application/ld+json"
             dangerouslySetInnerHTML={{
               __html: JSON.stringify(entry).replace(/</g, "\\u003c"),

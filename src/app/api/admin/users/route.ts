@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminApiContext } from "@/lib/supabase/api-auth";
 import { reconstructPlatformInvitationsFromAudit } from "@/lib/supabase/invitation-fallback-service";
 import {
@@ -73,6 +74,11 @@ const mutationSchema = z.discriminatedUnion("action", [
     confirmationEmail: z.string().trim().email().max(320),
     typedConfirmation: z.string().trim().min(3).max(340),
   }),
+  z.object({
+    action: z.literal("update_profile"),
+    targetUserId: z.string().uuid(),
+    fullName: z.string().trim().min(1).max(160),
+  }),
 ]);
 
 export async function POST(request: NextRequest) {
@@ -120,6 +126,50 @@ export async function POST(request: NextRequest) {
       targetUserId: payload.targetUserId,
     });
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+  }
+
+  if (payload.action === "update_profile") {
+    const adminClient = createAdminClient();
+    const { data: userLookup, error: fetchErr } = await adminClient.auth.admin.getUserById(
+      payload.targetUserId,
+    );
+    if (fetchErr || !userLookup?.user) {
+      return NextResponse.json({ error: fetchErr?.message || "Target user not found." }, { status: 404 });
+    }
+    const existingMeta =
+      userLookup.user.user_metadata && typeof userLookup.user.user_metadata === "object"
+        ? userLookup.user.user_metadata
+        : {};
+    const { error: authUpdErr } = await adminClient.auth.admin.updateUserById(
+      payload.targetUserId,
+      {
+        user_metadata: {
+          ...existingMeta,
+          full_name: payload.fullName,
+        },
+      },
+    );
+    if (authUpdErr) {
+      return NextResponse.json({ error: authUpdErr.message }, { status: 400 });
+    }
+    await adminClient
+      .from("profiles")
+      .upsert(
+        { id: payload.targetUserId, display_name: payload.fullName },
+        { onConflict: "id" },
+      );
+    await adminClient.from("audit_events").insert({
+      actor_user_id: ctx.user.id,
+      scope: "platform",
+      action: "user_profile.updated",
+      target_type: "profiles",
+      target_id: payload.targetUserId,
+      details: { fullName: payload.fullName },
+    });
+    return NextResponse.json({
+      ok: true,
+      message: `Updated user profile for ${payload.fullName}.`,
+    });
   }
 
   const res = await permanentlyDeleteSupabaseAuthUser({

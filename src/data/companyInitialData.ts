@@ -22,7 +22,10 @@ import {
   BlogArticle,
   FileAsset,
   AboutContentConfig,
-  OfficeHubConfig
+  OfficeHubConfig,
+  ProcessStepItem,
+  FaqItem,
+  IndustryItem
 } from '../types/company';
 
 export const initialCompanySettings: CompanySettings = {
@@ -32,6 +35,7 @@ export const initialCompanySettings: CompanySettings = {
   phone: '+91 99176 70047',
   email: 'contact@thecodexthrill.com',
   securityEmail: 'security@thecodexthrill.com',
+  supportEmail: 'support@thecodexthrill.com',
   mathuraEmail: 'mathura.office@thecodexthrill.com',
   mathuraPhone: '+91 99176 70047',
   canonicalOrigin: 'https://thecodexthrill.com',
@@ -55,13 +59,13 @@ export const initialAnnouncementBar: AnnouncementBarConfig = {
 };
 
 export const initialHeroConfig: HeroConfig = {
-  badgeText: 'Engineering Software Company • Enterprise & High Growth Scale',
+  badgeText: 'India-Based Software Engineering • Enterprise Web, Mobile, CRM & AI',
   primaryTitle: 'Engineering High Performance Digital Products That Scale.',
   mainTitleStart: 'Engineering High Performance',
   highlightedWord: 'Digital Products',
   mainTitleEnd: 'That Scale.',
-  leadParagraph: 'We architect and build web applications, cloud backends, autonomous AI systems, and mission-critical enterprise software. Engineered with strict type safety, zero trust security, and verifiable performance.',
-  subTitle: 'We architect and build web applications, cloud backends, autonomous AI systems, and mission-critical enterprise software. Engineered with strict type safety, zero trust security, and verifiable performance.',
+  leadParagraph: 'India-based software engineering studio architecting enterprise web applications, cross-platform mobile apps, CRM workflow automation, WCAG-accessible UI/UX systems, and autonomous AI agents with 100% IP ownership.',
+  subTitle: 'India-based software engineering studio architecting enterprise web applications, cross-platform mobile apps, CRM workflow automation, WCAG-accessible UI/UX systems, and autonomous AI agents with 100% IP ownership.',
   primaryCtaLabel: 'Initiate Project Inquiry',
   primaryCtaUrl: '/contact',
   primaryCtaText: 'Initiate Project Inquiry',
@@ -81,8 +85,8 @@ export const initialHeroConfig: HeroConfig = {
 export const initialHeroSlides: HeroSlide[] = [
   {
     id: 'slide-1',
-    title: 'TheCodexThrill Engineering Studio',
-    subtitle: 'Agra Head Office & Mathura Branch Pods · Dual-Hub IT Delivery',
+    title: 'TheCodexThrill India Engineering Studio',
+    subtitle: 'India-Based Enterprise Web, Mobile App, CRM & AI Delivery Pods',
     status: 'published',
     order: 1,
     mediaUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1600&q=80'
@@ -173,6 +177,31 @@ export const initialMegaMenuCategories: MegaMenuCategory[] = [
         title: 'Turnkey SaaS Platforms',
         description: 'Subscription billing, multi-tenant RBAC, enterprise audit logs, and self-serve onboarding.',
         icon: 'Layers',
+        tab: 'services',
+        category: 'services'
+      },
+      {
+        id: 'crm-automation',
+        title: 'CRM & Workflow Automation',
+        description: 'Custom CRM pipelines, webhook integrations, WhatsApp/email orchestration, and ERP sync.',
+        icon: 'GitBranch',
+        badge: 'High ROI',
+        tab: 'services',
+        category: 'services'
+      },
+      {
+        id: 'ui-ux-wcag',
+        title: 'UI/UX Design Systems & WCAG',
+        description: 'Accessible component libraries, Figma prototypes, and WCAG 2.1 AA inclusive product interfaces.',
+        icon: 'Layers',
+        tab: 'services',
+        category: 'services'
+      },
+      {
+        id: 'seo-ecommerce',
+        title: 'Technical SEO, CMS & E-Commerce',
+        description: 'Headless CMS, Shopify/WooCommerce speed hardening, Schema.org JSON-LD, and Core Web Vitals.',
+        icon: 'Gauge',
         tab: 'services',
         category: 'services'
       }
@@ -440,6 +469,64 @@ export const initialServices: CompanyServiceItem[] = [
     techStack: ['Next.js', 'PostgreSQL', 'Stripe', 'Supabase', 'Tailwind CSS', 'Redis'],
     startingPrice: '$8,000',
     turnaroundTime: '4–8 Weeks'
+  },
+  {
+    id: 'srv-7',
+    title: 'CRM & Workflow Automation Engineering',
+    slug: 'crm-workflow-automation',
+    icon: 'GitBranch',
+    category: 'Automation & CRM',
+    shortDesc: 'Bespoke CRM pipelines, lead scoring, ERP connectors, and automated notification workflows.',
+    fullDesc: 'Replace fragmented spreadsheets with a unified, database-driven CRM and operational automation suite. We engineer custom multi-role CRMs, webhook buses, WhatsApp & email triggers, invoicing pipelines, and automated SLA escalations.',
+    features: [
+      'Custom pipeline & lead qualification dashboards',
+      'Bi-directional ERP, WhatsApp, email & payment webhooks',
+      'Role-based access control (RBAC) & audit trail logging',
+      'Automated invoice generation & milestone reminders',
+      'Zero vendor lock-in with full PostgreSQL ownership'
+    ],
+    techStack: ['Next.js', 'PostgreSQL', 'Supabase', 'Node.js', 'Resend', 'Webhooks'],
+    startingPrice: '$4,000',
+    turnaroundTime: '3–5 Weeks',
+    isPopular: true
+  },
+  {
+    id: 'srv-8',
+    title: 'UI/UX Design Systems & WCAG Accessibility',
+    slug: 'ui-ux-accessibility',
+    icon: 'Layers',
+    category: 'Design & Accessibility',
+    shortDesc: 'Accessible Figma design systems, high-converting user journeys, and WCAG 2.1 AA compliance.',
+    fullDesc: 'Great software combines clarity with universal accessibility. Our product designers and frontend engineers craft cohesive token-driven design systems, interactive prototypes, keyboard-navigable interfaces, and screen-reader-verified WCAG 2.1 AA web experiences.',
+    features: [
+      'WCAG 2.1 AA keyboard navigation & ARIA semantic structure',
+      'Multi-brand Figma token & React component libraries',
+      'Light/Dark theme polarity & contrast verification',
+      'Interactive user flow prototyping before sprint coding',
+      'Responsive mobile-first layout engineering'
+    ],
+    techStack: ['Figma', 'React 19', 'Tailwind CSS', 'Radix Primitives', 'WCAG 2.1 AA'],
+    startingPrice: '$3,500',
+    turnaroundTime: '2–4 Weeks'
+  },
+  {
+    id: 'srv-9',
+    title: 'Technical SEO, CMS & E-Commerce Performance',
+    slug: 'technical-seo-ecommerce',
+    icon: 'Gauge',
+    category: 'Growth & Commerce',
+    shortDesc: 'Core Web Vitals optimization, headless CMS platforms, Schema.org SEO architecture, and headless storefronts.',
+    fullDesc: 'Rank higher and convert faster with engineering-first technical SEO and headless commerce. We optimize SSR/SSG rendering, JSON-LD rich snippets, canonical sitemaps, custom admin CMS workflows, and high-throughput checkout stores.',
+    features: [
+      'Schema.org JSON-LD structured data & canonical sitemaps',
+      'Sub-second Core Web Vitals (LCP, INP, CLS) optimization',
+      'Admin-managed dynamic CMS & landing page builders',
+      'Headless Shopify, custom Next.js storefronts & UPI/Stripe',
+      'International & India-first geo SEO architecture'
+    ],
+    techStack: ['Next.js SSR', 'Schema.org', 'Supabase CMS', 'Stripe / Razorpay', 'Edge CDN'],
+    startingPrice: '$3,500',
+    turnaroundTime: '2–4 Weeks'
   }
 ];
 
@@ -527,14 +614,14 @@ export const initialCaseStudies: CaseStudyItem[] = [
   {
     id: 'cs-5',
     title: 'BharatAgri Smart Mandi & Trade Logistics',
-    client: 'Agra-Mathura AgroTech Syndicate',
-    industry: 'AgriTech & Regional Commerce',
+    client: 'BharatAgri Syndicate India',
+    industry: 'AgriTech & National Commerce',
     projectType: 'Mobile App',
     completionYear: '2025',
     imageUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
     liveUrl: 'https://demo.thecodexthrill.com/bharat-agri',
     demoUrl: 'https://demo.thecodexthrill.com/bharat-agri',
-    summary: 'High-speed mandi marketplace and logistics platform connecting farmers and buyers across Agra, Mathura, and Western Uttar Pradesh.',
+    summary: 'High-speed mandi marketplace and logistics platform connecting farmers and buyers across North India and national trade corridors.',
     impactMetric1: '₹18 Cr+',
     impactLabel1: 'Gross Trade Volume',
     impactMetric2: '12,500+',
@@ -702,37 +789,65 @@ export const initialInvitations: InvitationRecord[] = [];
 export const initialAuditLogs: AuditLogItem[] = [];
 
 export const initialOfficeHubConfig: OfficeHubConfig = {
-  sectionBadge: 'Strategic Regional Infrastructure',
-  sectionTitle: 'Our Offices: Agra Head Office & Mathura Branch',
-  sectionDesc: 'Serving clients with direct in-person availability and dedicated engineering desks across two premier hubs in Uttar Pradesh.',
-  // Agra Global Head Office
-  agraBadge: 'GLOBAL HEAD OFFICE',
-  agraTitle: 'Head Office — Agra',
-  agraSubtitle: 'Corporate Headquarters & Enterprise Architecture Center',
-  agraDesc: 'Located in the commercial nerve center of Agra, our Head Office directs enterprise architecture, large-scale full-stack development, cloud security governance, and domestic & international client partnerships.',
-  agraAddress: 'Sanjay Place Commercial Hub, Agra, Uttar Pradesh 282002, India',
-  agraPhone: '+91 91490 62452',
-  agraEmail: 'priyanshugautamji0001@gmail.com',
-  agraHours: 'Mon – Sat: 9:30 AM – 7:30 PM IST',
+  sectionBadge: 'Pan-India & Global Delivery Infrastructure',
+  sectionTitle: 'India Engineering Headquarters & Distributed Delivery Labs',
+  sectionDesc: 'Serving startups and enterprise teams across India and global markets with structured agile pods, direct engineering leadership, and dedicated QA governance.',
+  // Primary Engineering Hub (synchronized with Company Settings)
+  agraBadge: 'INDIA HEADQUARTERS',
+  agraTitle: 'India Head Office — Agra',
+  agraSubtitle: 'Enterprise Architecture, Web & Cloud Security Center',
+  agraDesc: 'Directing enterprise architecture, large-scale full-stack development, cloud security governance, and domestic & international client partnerships across India and overseas.',
+  agraAddress: initialCompanySettings.agraAddress || initialCompanySettings.address,
+  agraPhone: initialCompanySettings.phone,
+  agraEmail: initialCompanySettings.email,
+  agraHours: initialCompanySettings.workingHours || 'Mon – Sat: 9:30 AM – 7:30 PM IST',
   agraTags: ['Enterprise Cloud Systems', 'Large-Scale Web Platforms', 'Executive Strategy & SLA'],
-  // Mathura Regional Branch & AI Lab
-  mathuraBadge: 'REGIONAL BRANCH & AI LAB',
-  mathuraTitle: 'Branch Office — Mathura',
-  mathuraSubtitle: 'High-Tech Product Development & AI Innovation Lab',
-  mathuraDesc: 'Situated in the vibrant cultural & tech corridor of Mathura, our branch office serves as our specialized innovation lab for autonomous AI agents, mobile applications, modern frontend experiences, and rapid agile development sprints.',
-  mathuraAddress: 'Krishna Nagar Tech Corridor, Mathura, Uttar Pradesh 281001, India',
-  mathuraPhone: '+91 91490 62452',
-  mathuraEmail: 'mathura.office@thecodexthrill.com',
-  mathuraHours: 'Mon – Sat: 10:00 AM – 7:00 PM IST',
+  // AI, Mobile & Innovation Lab (synchronized with Company Settings)
+  mathuraBadge: 'AI & MOBILE INNOVATION LAB',
+  mathuraTitle: 'Engineering Lab — Mathura',
+  mathuraSubtitle: 'Autonomous AI Agents, Mobile Apps & Rapid Product Sprints',
+  mathuraDesc: 'Serving as our specialized innovation studio for autonomous AI agents, cross-platform mobile applications, CRM workflow automation, and agile product delivery.',
+  mathuraAddress: initialCompanySettings.mathuraAddress || 'Krishna Nagar Tech Corridor, Mathura, Uttar Pradesh 281001, India',
+  mathuraPhone: initialCompanySettings.mathuraPhone || initialCompanySettings.phone,
+  mathuraEmail: initialCompanySettings.mathuraEmail || initialCompanySettings.email,
+  mathuraHours: initialCompanySettings.mathuraWorkingHours || 'Mon – Sat: 10:00 AM – 7:00 PM IST',
   mathuraTags: ['Autonomous AI Workflows', 'Mobile Apps (iOS & Android)', 'Agile Product Sprints']
 };
 
 export const initialAboutContent: AboutContentConfig = {
-  badge: 'PREMIER SOFTWARE & IT COMPANY • AGRA & MATHURA',
-  headline: 'About TheCodexThrill',
-  subheadline: 'The Undisputed Best Software & IT Company of Agra and Mathura — Engineering World-Class Web, Mobile, Cloud, & AI Systems',
-  missionStatement: 'TheCodexThrill is the leading software development and IT solutions company based in Agra (Head Office) and Mathura (Branch Office). We engineer high-performance web platforms, enterprise software, cross-platform mobile apps, and autonomous AI systems for local industry leaders and international enterprises.',
+  badge: 'INDIA SOFTWARE, WEB, MOBILE & AI STUDIO',
+  headline: 'India\'s Trusted Enterprise Software, Web & AI Engineering Company',
+  subheadline: 'Headquartered in India, TheCodexThrill architects mission-critical web platforms, iOS/Android mobile applications, CRM workflow automation, accessible UI/UX systems, and autonomous AI agents.',
+  missionStatement: 'TheCodexThrill is an India-based software development and IT engineering company delivering scalable web platforms, cross-platform mobile apps, custom CRMs, technical SEO architectures, and autonomous AI systems for ambitious teams across India and worldwide.',
   offices: initialOfficeHubConfig,
+  highlightsBadge: 'Pan-India Execution & Global Quality',
+  highlightsTitle: 'Why Teams Choose TheCodexThrill India',
+  highlights: [
+    {
+      id: 'hl-1',
+      title: 'Production-Grade Engineering',
+      desc: 'Strict TypeScript, Next.js, Flutter/React Native, PostgreSQL RLS, and scalable cloud microservices delivered by senior Indian architects.',
+      iconName: 'Award'
+    },
+    {
+      id: 'hl-2',
+      title: '100% IP & Source Ownership',
+      desc: 'Full GitHub repository ownership, architecture docs, and cloud deployment pipelines transferred directly to your organization with zero lock-in.',
+      iconName: 'Users'
+    },
+    {
+      id: 'hl-3',
+      title: '6-Month Active Code Warranty',
+      desc: 'Every deliverable is backed by our signature 6-month SLA warranty covering bug fixes and maintenance at zero extra cost.',
+      iconName: 'ShieldCheck'
+    },
+    {
+      id: 'hl-4',
+      title: 'Proven Global Track Record',
+      desc: 'Production systems deployed across India, the United States, Europe, and UAE with high-availability uptime reliability.',
+      iconName: 'Globe2'
+    }
+  ],
   pillars: [
     {
       id: 'pil-1',
@@ -761,7 +876,7 @@ export const initialAboutContent: AboutContentConfig = {
     {
       id: 'pil-5',
       title: 'Sub-Second Cloud Performance',
-      desc: 'Architected with modern Next.js and React 19, edge caching, and optimized serverless compute, achieving 0.000 CLS and blazing-fast load times across mobile and desktop.',
+      desc: 'Architected with modern Next.js and React 19, edge caching, and optimized serverless compute, achieving crisp CLS and blazing-fast load times across mobile and desktop.',
       iconName: 'Server'
     },
     {
@@ -771,6 +886,82 @@ export const initialAboutContent: AboutContentConfig = {
       iconName: 'FileCheck'
     }
   ],
+  milestonesBadge: 'Our Journey & Milestones',
+  milestonesTitle: 'The Evolution of TheCodexThrill India',
+  milestonesDesc: 'From an architecture-focused software studio in Uttar Pradesh to a Pan-India & global web, mobile, CRM, and AI engineering partner.',
+  milestones: [
+    {
+      id: 'ms-1',
+      year: '2022',
+      badge: 'INDIA GENESIS',
+      title: 'Foundation & Architecture Core',
+      desc: 'Founded in India with the explicit goal of bringing production TypeScript, zero-trust PostgreSQL engineering, and clean system design to growing businesses.'
+    },
+    {
+      id: 'ms-2',
+      year: '2023',
+      badge: 'AI & MOBILE EXPANSION',
+      title: 'Specialized AI & Mobile Lab',
+      desc: 'Expanded engineering pods dedicated to autonomous LLM workflows, cross-platform mobile apps, and agile sprint delivery.'
+    },
+    {
+      id: 'ms-3',
+      year: '2024',
+      badge: 'GLOBAL SCALE',
+      title: 'International Delivery Pods',
+      desc: 'Expanded delivery pods to engineer mission-critical fintech, maritime telemetry, and telemedicine clouds for clients across global markets.'
+    },
+    {
+      id: 'ms-4',
+      year: '2025–26',
+      badge: 'PREMIER LEADERSHIP',
+      title: 'Enterprise Systems & Zero Breaches',
+      desc: 'Scaled verified production deployments with zero-trust database RLS isolation and automated observability across web, mobile, and AI workloads.'
+    }
+  ],
+  methodologyBadge: 'Institutional Code Quality',
+  methodologyTitle: 'Our Zero-Trust Engineering Methodology',
+  methodologyDesc: 'Every line of code crafted at TheCodexThrill conforms to stringent enterprise architecture standards.',
+  methodology: [
+    {
+      id: 'meth-1',
+      title: 'PostgreSQL Row-Level Security (RLS)',
+      desc: 'We enforce multi-tenant isolation at the database kernel level. Application-level flaws cannot lead to unauthorized data crossover between enterprise accounts.',
+      iconName: 'ShieldCheck'
+    },
+    {
+      id: 'meth-2',
+      title: 'Cryptographic Deliverable Ledgers',
+      desc: 'Every production deliverable is hashed with SHA-256 and recorded into our cryptographic verification registry, allowing instant verification of authentic code sign-offs.',
+      iconName: 'FileCheck'
+    },
+    {
+      id: 'meth-3',
+      title: 'Deterministic Automated CI/CD',
+      desc: 'Automated linting, strict TypeScript checks, branch preview deployments, and end-to-end integration tests execute before merging to production.',
+      iconName: 'Terminal'
+    }
+  ],
+  ndaBadge: 'Institutional Trust',
+  ndaTitle: 'Strict Confidentiality & Bilateral NDA Protection',
+  ndaPolicyTag: '100% Zero-Leakage Policy',
+  ndaCommitments: [
+    {
+      id: 'nda-1',
+      title: 'Mutual Non-Disclosure Agreement (NDA)',
+      desc: 'Before any architectural scoping begins, we execute a legally binding bilateral NDA protecting your proprietary intellectual property, trade secrets, and algorithms.'
+    },
+    {
+      id: 'nda-2',
+      title: 'Air-Gapped Development Sandboxes',
+      desc: 'Client source code and test databases live in dedicated, isolated virtual private environments with encrypted keys and zero third-party telemetry leakage.'
+    },
+    {
+      id: 'nda-3',
+      title: 'Complete Intellectual Property Transfer',
+      desc: 'Upon sprint sign-off, 100% of the repository ownership, copyright, commit history, and deployment infrastructure keys are transferred directly to your organization.'
+    }
+  ],
   leaders: [
     {
       id: 'lead-1',
@@ -778,31 +969,7 @@ export const initialAboutContent: AboutContentConfig = {
       role: 'Founder & Chief Systems Architect',
       email: 'contact@thecodexthrill.com',
       badge: 'Executive Leadership',
-      bio: 'Directs platform architecture, core engineering innovations, and enterprise AI agent systems at TheCodexThrill with a vision to build Western UP into a premier tech corridor.'
-    },
-    {
-      id: 'lead-2',
-      name: 'Subhesh Gautam',
-      role: 'Head of Client Relations & Strategic Growth',
-      email: 'contact@thecodexthrill.com',
-      badge: 'Strategic Growth',
-      bio: 'Oversees client partnerships, strategic accounts, and enterprise delivery assurance across Agra, Mathura, and global client portfolios.'
-    },
-    {
-      id: 'lead-3',
-      name: 'Elena Rostova',
-      role: 'VP of Delivery & Project Engineering',
-      email: 'contact@thecodexthrill.com',
-      badge: 'Delivery Operations',
-      bio: 'Manages rapid 2-week engineering sprints, automated CI/CD deployment pipelines, and quality assurance frameworks across all deliverables.'
-    },
-    {
-      id: 'lead-4',
-      name: 'Marcus Sterling',
-      role: 'Enterprise Solutions Advisor',
-      email: 'contact@thecodexthrill.com',
-      badge: 'Technical Advisory',
-      bio: 'Advises on international enterprise architectures, high-throughput microservices, and multi-region cloud infrastructures.'
+      bio: 'Directs platform architecture, core engineering innovations, and enterprise AI agent systems at TheCodexThrill.'
     }
   ],
   compliance: [
@@ -812,3 +979,190 @@ export const initialAboutContent: AboutContentConfig = {
     { id: 'comp-4', name: 'GDPR / DPDP Compliance', status: 'Data Sovereignty', detail: 'Cryptographic anonymization and right-to-erasure workflows.' }
   ]
 };
+
+export const initialProcessSteps: ProcessStepItem[] = [
+  {
+    id: 'ps-1',
+    stepNumber: '01',
+    phaseName: 'Stage 01 · Discovery',
+    name: 'Discovery & Scope Audit',
+    duration: 'Week 1',
+    iconName: 'Compass',
+    summary: 'Deep technical audit of business workflows, user personas, SEO targets, and compliance requirements under mutual NDA.',
+    deliverables: ['Requirements Specification', 'User Journey Map', 'Technical Feasibility Audit'],
+    qualityGate: 'Signed NDA & Approved Feature Matrix',
+    status: 'published',
+    order: 1
+  },
+  {
+    id: 'ps-2',
+    stepNumber: '02',
+    phaseName: 'Stage 02 · Planning',
+    name: 'Architecture & Sprint Planning',
+    duration: 'Week 1–2',
+    iconName: 'Layers',
+    summary: 'Database schema normalization, Row-Level Security threat modeling, API contracts, and fixed-milestone sprint roadmap.',
+    deliverables: ['PostgreSQL ERD & RLS Spec', 'OpenAPI Contract', 'Fixed Sprint Schedule'],
+    qualityGate: 'Zero-Trust Threat Model Sign-off',
+    status: 'published',
+    order: 2
+  },
+  {
+    id: 'ps-3',
+    stepNumber: '03',
+    phaseName: 'Stage 03 · UI/UX Design',
+    name: 'UI/UX Systems & WCAG Design',
+    duration: 'Week 2–3',
+    iconName: 'PenTool',
+    summary: 'Interactive Figma prototypes, responsive light/dark design tokens, and WCAG 2.1 AA accessibility & keyboard navigation specs.',
+    deliverables: ['Interactive Figma Flows', 'Component Token Library', 'WCAG Contrast Audit'],
+    qualityGate: 'WCAG 2.1 AA Usability Verification',
+    status: 'published',
+    order: 3
+  },
+  {
+    id: 'ps-4',
+    stepNumber: '04',
+    phaseName: 'Stage 04 · Engineering',
+    name: 'Full-Stack, CRM & AI Development',
+    duration: 'Weeks 3–6',
+    iconName: 'Terminal',
+    summary: 'Production coding across Next.js, mobile apps, CRM automation, technical SEO metadata, and RAG/LLM pipelines with weekly staging previews.',
+    deliverables: ['Clean TypeScript / Mobile Repo', 'Live Staging Preview', 'CI/CD Pipeline'],
+    qualityGate: 'Strict Type Check & Zero Lint Warnings',
+    status: 'published',
+    order: 4
+  },
+  {
+    id: 'ps-5',
+    stepNumber: '05',
+    phaseName: 'Stage 05 · Verification',
+    name: 'QA, Security & Core Web Vitals Audit',
+    duration: 'Week 6–7',
+    iconName: 'ShieldCheck',
+    summary: 'Automated regression testing, RBAC permission verification, Core Web Vitals optimization, and cryptographic deliverable hashing.',
+    deliverables: ['Automated Test Report', 'Lighthouse & SEO Audit', 'Security Sign-Off'],
+    qualityGate: '100% Critical Path Test Pass',
+    status: 'published',
+    order: 5
+  },
+  {
+    id: 'ps-6',
+    stepNumber: '06',
+    phaseName: 'Stage 06 · Launch & Support',
+    name: 'Deployment, Handover & 6-Mo Warranty',
+    duration: 'Week 7+',
+    iconName: 'Rocket',
+    summary: 'Zero-downtime cloud launch, 100% repository & IP handover, public verification certificate registration, and 180-day active code warranty.',
+    deliverables: ['Full Repo & Key Handover', 'Public Verification Certificate', '6-Month Active SLA'],
+    qualityGate: 'Production Uptime & Certificate Registered',
+    status: 'published',
+    order: 6
+  }
+];
+
+export const initialFaqs: FaqItem[] = [
+  {
+    id: 'faq-1',
+    question: 'What makes TheCodexThrill a leading India-based web, app & AI engineering company?',
+    answer: 'TheCodexThrill (thecodexthrill.com) combines senior Indian full-stack, mobile, CRM, UI/UX, and AI architects with strict engineering discipline: Next.js & TypeScript performance, WCAG 2.1 AA accessibility, PostgreSQL Row-Level Security, cryptographic deliverable verification, and a 6-month active code warranty.',
+    category: 'Company',
+    status: 'published',
+    order: 1
+  },
+  {
+    id: 'faq-2',
+    question: 'Do we get 100% IP ownership and source code rights on project completion?',
+    answer: 'Yes. Clients retain 100% intellectual property ownership, full GitHub repository history, design systems, and cloud infrastructure keys immediately upon milestone completion with zero vendor lock-in.',
+    category: 'Legal & IP',
+    status: 'published',
+    order: 2
+  },
+  {
+    id: 'faq-3',
+    question: 'What does your 6-Month Active Code Warranty cover?',
+    answer: 'Every production launch includes 180 days of active post-delivery coverage for bug resolution, security dependency updates, Core Web Vitals stability, and database tuning at no additional charge.',
+    category: 'Support & SLA',
+    status: 'published',
+    order: 3
+  },
+  {
+    id: 'faq-4',
+    question: 'Do you build custom CRM workflows, e-commerce platforms, and technical SEO?',
+    answer: 'Yes. Beyond custom web applications, mobile apps (React Native & Flutter), and autonomous AI agents, we engineer bespoke CRM & webhook automation pipelines, headless CMS/e-commerce stores, and Schema.org technical SEO.',
+    category: 'Capabilities',
+    status: 'published',
+    order: 4
+  },
+  {
+    id: 'faq-5',
+    question: 'How does the Cryptographic Delivery Verification (/verify) portal work?',
+    answer: 'Every completed release or audit generated by TheCodexThrill receives a verifiable certificate ID (e.g., TCT-PRJ-2026-9042) mapped to its Git commit hash and warranty window. Clients and stakeholders can verify authenticity anytime on thecodexthrill.com/verify.',
+    category: 'Verification',
+    status: 'published',
+    order: 5
+  },
+  {
+    id: 'faq-6',
+    question: 'How is project pricing structured for India and international clients?',
+    answer: 'We operate on transparent fixed-sprint milestones. Our Scope Estimator supports Indian Rupees (₹ INR) and US Dollars ($ USD) based on platform complexity, integrations, and timeline.',
+    category: 'Pricing',
+    status: 'published',
+    order: 6
+  }
+];
+
+export const initialIndustries: IndustryItem[] = [
+  {
+    id: 'ind-1',
+    slug: 'fintech-escrow',
+    title: 'FinTech & Payment Escrows',
+    accent: 'PCI-DSS Ledgers',
+    iconName: 'Landmark',
+    challenge: 'Fragmented reconciliation and strict compliance audit requirements.',
+    solution: 'Double-entry PostgreSQL ledgers with cryptographic AAL2 MFA approvals and Razorpay/Stripe orchestration.',
+    complianceTags: ['Row-Level Security', 'Audit Logs', 'Idempotent Webhooks'],
+    metrics: '0 Ledger Discrepancies',
+    status: 'published',
+    order: 1
+  },
+  {
+    id: 'ind-2',
+    slug: 'saas-crm-automation',
+    title: 'B2B SaaS & CRM Automation',
+    accent: 'Multi-Tenant Scale',
+    iconName: 'Layers',
+    challenge: 'Slow legacy tools, manual lead routing, and siloed billing systems.',
+    solution: 'Turnkey multi-tenant SaaS workspaces with automated CRM scoring, RBAC roles, and real-time analytics.',
+    complianceTags: ['Multi-Tenant RBAC', 'Webhook Bus', 'Automated Billing'],
+    metrics: '3.2x Faster Ops',
+    status: 'published',
+    order: 2
+  },
+  {
+    id: 'ind-3',
+    slug: 'healthtech-telemedicine',
+    title: 'HealthTech & Telemedicine',
+    accent: 'Zero-Trust PHI',
+    iconName: 'Activity',
+    challenge: 'Clinical documentation overhead and secure remote consultations.',
+    solution: 'Encrypted WebRTC consultations, offline-first mobile health vaults, and AI-assisted clinical summaries.',
+    complianceTags: ['Isolated PHI', 'Encrypted Media', 'WCAG Accessible'],
+    metrics: '150k+ Consultations',
+    status: 'published',
+    order: 3
+  },
+  {
+    id: 'ind-4',
+    slug: 'ecommerce-logistics',
+    title: 'E-Commerce & Supply Logistics',
+    accent: 'High-Throughput Edge',
+    iconName: 'Truck',
+    challenge: 'Slow storefront loads hurting SEO conversions and inventory drift.',
+    solution: 'SSR headless storefronts with Schema.org SEO, real-time fleet telemetry, and UPI/card checkout.',
+    complianceTags: ['Core Web Vitals', 'Live Dispatch', '99.99% Uptime'],
+    metrics: '-42% Turnaround Delay',
+    status: 'published',
+    order: 4
+  }
+];

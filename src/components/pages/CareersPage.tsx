@@ -25,7 +25,7 @@ export const CareersPage: React.FC = () => {
       title: 'Generative AI & Agentic Workflow Engineer',
       type: 'Full-Time / Hybrid',
       experience: '2 - 5 Years',
-      location: 'Mathura & NCR',
+      location: 'India / Hybrid & Remote',
       tags: ['Python', 'FastAPI', 'PyTorch', 'LangChain', 'RAG Pipelines']
     },
     {

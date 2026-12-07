@@ -18,7 +18,22 @@ import {
 } from 'lucide-react';
 
 export const ContactPage: React.FC = () => {
-  const { settings, submitLead, showToast, isSuperAdmin, setCurrentTab, setActiveAdminTab } = useCompany();
+  const { settings, aboutContent, submitLead, showToast, isSuperAdmin, setCurrentTab, setActiveAdminTab } = useCompany();
+
+  const offices = aboutContent.offices || {};
+  const agraTitle = offices.agraTitle || 'Head Office — Agra';
+  const agraBadge = offices.agraBadge || 'GLOBAL HQ';
+  const agraAddress = offices.agraAddress || settings.agraAddress || settings.address;
+  const agraHours = offices.agraHours || settings.workingHours;
+  const agraPhone = offices.agraPhone || settings.phone;
+  const agraEmail = offices.agraEmail || settings.email;
+
+  const mathuraTitle = offices.mathuraTitle || 'Branch Office — Mathura';
+  const mathuraBadge = offices.mathuraBadge || 'AI LAB';
+  const mathuraAddress = offices.mathuraAddress || settings.mathuraAddress;
+  const mathuraHours = offices.mathuraHours || settings.mathuraWorkingHours;
+  const mathuraPhone = offices.mathuraPhone || settings.mathuraPhone || settings.phone;
+  const mathuraEmail = offices.mathuraEmail || settings.mathuraEmail;
 
   // Ensure page opens at top immediately on mount
   useEffect(() => {
@@ -145,59 +160,85 @@ export const ContactPage: React.FC = () => {
               </div>
             </div>
 
-            {/* DUAL OFFICE HUBS (CMS MANAGED) */}
+            {/* DUAL OFFICE HUBS (UNIFIED CMS MANAGED) */}
             <div className="pt-6 border-t border-[#dfddd4] dark:border-[#282a29] space-y-4">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#dfb15b] font-bold block">
-                Regional Hubs & Offices (Agra & Mathura)
+                {offices.sectionTitle || 'Regional Hubs & Offices'}
               </span>
 
-              {/* Agra Head Office */}
+              {/* Primary Head Office */}
               <div className="p-4 rounded-xl bg-[#f8f7f2] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Building2 size={15} className="text-[#dfb15b]" />
-                    <span className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">Head Office — Agra</span>
+                    <span className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{agraTitle}</span>
                   </div>
-                  <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold uppercase">GLOBAL HQ</span>
+                  <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold uppercase">{agraBadge}</span>
                 </div>
                 <div className="text-xs text-[#5a5953] dark:text-[#b4b2aa] space-y-1">
-                  <p className="flex items-start gap-1.5 font-mono text-[11px]">
-                    <MapPin size={13} className="text-[#dfb15b] shrink-0 mt-0.5" />
-                    <span>{settings.agraAddress || settings.address}</span>
-                  </p>
-                  <p className="flex items-center gap-1.5 font-mono text-[11px]">
-                    <Clock size={13} className="text-[#dfb15b] shrink-0" />
-                    <span>{settings.workingHours || 'Mon – Sat: 9:30 AM – 7:30 PM IST'}</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Mathura Branch Office */}
-              <div className="p-4 rounded-xl bg-[#f8f7f2] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Building2 size={15} className="text-[#dfb15b]" />
-                    <span className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">Branch Office — Mathura</span>
-                  </div>
-                  <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[#dfb15b] font-bold uppercase">AI LAB</span>
-                </div>
-                <div className="text-xs text-[#5a5953] dark:text-[#b4b2aa] space-y-1">
-                  <p className="flex items-start gap-1.5 font-mono text-[11px]">
-                    <MapPin size={13} className="text-[#dfb15b] shrink-0 mt-0.5" />
-                    <span>{settings.mathuraAddress || 'Krishna Nagar Tech Corridor, Mathura, UP 281001'}</span>
-                  </p>
-                  <p className="flex items-center gap-1.5 font-mono text-[11px]">
-                    <Clock size={13} className="text-[#dfb15b] shrink-0" />
-                    <span>{settings.mathuraWorkingHours || 'Mon – Sat: 10:00 AM – 7:00 PM IST'}</span>
-                  </p>
-                  {settings.mathuraEmail && (
+                  {agraAddress && (
+                    <p className="flex items-start gap-1.5 font-mono text-[11px]">
+                      <MapPin size={13} className="text-[#dfb15b] shrink-0 mt-0.5" />
+                      <span>{agraAddress}</span>
+                    </p>
+                  )}
+                  {agraHours && (
+                    <p className="flex items-center gap-1.5 font-mono text-[11px]">
+                      <Clock size={13} className="text-[#dfb15b] shrink-0" />
+                      <span>{agraHours}</span>
+                    </p>
+                  )}
+                  {agraPhone && (
+                    <p className="flex items-center gap-1.5 font-mono text-[11px]">
+                      <Phone size={13} className="text-[#dfb15b] shrink-0" />
+                      <a href={`tel:${agraPhone}`} className="hover:text-[#dfb15b]">{agraPhone}</a>
+                    </p>
+                  )}
+                  {agraEmail && (
                     <p className="flex items-center gap-1.5 font-mono text-[11px]">
                       <Mail size={13} className="text-[#dfb15b] shrink-0" />
-                      <span>{settings.mathuraEmail}</span>
+                      <a href={`mailto:${agraEmail}`} className="hover:text-[#dfb15b] break-all">{agraEmail}</a>
                     </p>
                   )}
                 </div>
               </div>
+
+              {/* Regional Branch Office */}
+              {mathuraAddress && (
+                <div className="p-4 rounded-xl bg-[#f8f7f2] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Building2 size={15} className="text-[#dfb15b]" />
+                      <span className="text-xs font-bold text-[#171714] dark:text-[#f5f4f0]">{mathuraTitle}</span>
+                    </div>
+                    <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[#dfb15b] font-bold uppercase">{mathuraBadge}</span>
+                  </div>
+                  <div className="text-xs text-[#5a5953] dark:text-[#b4b2aa] space-y-1">
+                    <p className="flex items-start gap-1.5 font-mono text-[11px]">
+                      <MapPin size={13} className="text-[#dfb15b] shrink-0 mt-0.5" />
+                      <span>{mathuraAddress}</span>
+                    </p>
+                    {mathuraHours && (
+                      <p className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <Clock size={13} className="text-[#dfb15b] shrink-0" />
+                        <span>{mathuraHours}</span>
+                      </p>
+                    )}
+                    {mathuraPhone && (
+                      <p className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <Phone size={13} className="text-[#dfb15b] shrink-0" />
+                        <a href={`tel:${mathuraPhone}`} className="hover:text-[#dfb15b]">{mathuraPhone}</a>
+                      </p>
+                    )}
+                    {mathuraEmail && (
+                      <p className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <Mail size={13} className="text-[#dfb15b] shrink-0" />
+                        <a href={`mailto:${mathuraEmail}`} className="hover:text-[#dfb15b] break-all">{mathuraEmail}</a>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-4 border-t border-[#dfddd4] dark:border-[#282a29] text-[11px] font-mono text-[#7d7c75] dark:text-[#85857e]">

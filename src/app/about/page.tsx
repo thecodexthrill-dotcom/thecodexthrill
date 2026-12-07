@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { AboutPage } from "@/components/pages/AboutPage";
+import { getPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About TheCodexThrill — #1 Software & IT Company in Agra & Mathura",
-  description: "TheCodexThrill operates dual engineering hubs in Agra (Global Head Office) and Mathura (Regional AI Lab), delivering mission-critical enterprise platforms.",
-};
+export const metadata: Metadata = getPageMetadata(
+  "About TheCodexThrill — India's Software, Web, Mobile & AI Studio",
+  "TheCodexThrill is an India-based enterprise software engineering studio delivering high-performance web platforms, mobile apps, CRM automation, and autonomous AI systems.",
+  "/about",
+);
 
 export default function Page() {
   return <AboutPage />;

@@ -116,9 +116,15 @@ const AppContent: React.FC<{ forcedTab?: NavigationTab; children?: React.ReactNo
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f4ee] dark:bg-[#080909] text-[#171714] dark:text-[#f5f4f0] font-sans selection:bg-[#dfb15b] selection:text-[#080909] transition-colors duration-200 overflow-x-hidden w-full max-w-full">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#dfb15b] focus:text-[#080909] focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {!isDashboardEnvironment && <Navbar />}
       
-      <main className="flex-1 flex flex-col">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
         {renderActiveTab()}
       </main>
 
@@ -127,8 +133,12 @@ const AppContent: React.FC<{ forcedTab?: NavigationTab; children?: React.ReactNo
       <MfaModal />
 
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#ffffff] dark:bg-[#101212] border border-[#dfb15b]/50 text-[#171714] dark:text-[#f5f4f0] text-xs font-mono px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-200">
-          <span className="w-2 h-2 rounded-full bg-[#dfb15b] animate-ping" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 bg-[#ffffff] dark:bg-[#101212] border border-[#dfb15b]/50 text-[#171714] dark:text-[#f5f4f0] text-xs font-mono px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom-3 duration-200"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#dfb15b] animate-ping" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}

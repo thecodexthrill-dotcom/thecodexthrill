@@ -18,6 +18,9 @@ const PUBLIC_CMS_SLUGS = new Set([
   "verifications",
   "testimonials",
   "tech-stack",
+  "process-steps",
+  "faqs",
+  "industries",
   "blog-articles",
   "about-content",
   "files",
@@ -109,17 +112,69 @@ export async function GET(request: NextRequest) {
       ? [...PUBLIC_CMS_SLUGS, ...ADMIN_CMS_SLUGS]
       : [...PUBLIC_CMS_SLUGS];
 
-    const { data, error } = await supabase
-      .from("cms_pages")
-      .select("slug, title, content, updated_at")
-      .in("slug", allowedSlugs);
+    const [
+      pagesRes,
+      siteSettingsRes,
+      servicesRes,
+      caseStudiesRes,
+      slidesRes,
+      techRes,
+      processStepsRes,
+      faqsRes,
+      industriesRes,
+    ] = await Promise.all([
+      supabase
+        .from("cms_pages")
+        .select("slug, title, content, updated_at")
+        .in("slug", allowedSlugs),
+      supabase
+        .from("cms_site_settings")
+        .select("key, value")
+        .eq("key", "company_settings")
+        .maybeSingle(),
+      supabase
+        .from("cms_services")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_case_studies")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_hero_slides")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_tech_stack")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_process_steps")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_faqs")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("cms_industries")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true }),
+    ]);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (pagesRes.error) {
+      return NextResponse.json({ error: pagesRes.error.message }, { status: 500 });
     }
 
     const pages: Record<string, unknown> = {};
-    for (const item of data || []) {
+    for (const item of pagesRes.data || []) {
       let parsed: unknown = item.content;
       try {
         if (typeof item.content === "string") {
@@ -132,6 +187,130 @@ export async function GET(request: NextRequest) {
         parsed = sanitizePublicSettings(parsed);
       }
       pages[item.slug] = parsed;
+    }
+
+    if (
+      siteSettingsRes.data?.value &&
+      typeof siteSettingsRes.data.value === "object" &&
+      !Array.isArray(siteSettingsRes.data.value)
+    ) {
+      const existingSettings =
+        pages["company-settings"] &&
+        typeof pages["company-settings"] === "object" &&
+        !Array.isArray(pages["company-settings"])
+          ? (pages["company-settings"] as Record<string, unknown>)
+          : {};
+      let merged = {
+        ...existingSettings,
+        ...(siteSettingsRes.data.value as Record<string, unknown>),
+      };
+      if (!isAdminAuthorized) {
+        merged = sanitizePublicSettings(merged) as Record<string, unknown>;
+      }
+      pages["company-settings"] = merged;
+    }
+
+    if (servicesRes.data && servicesRes.data.length > 0) {
+      pages["services"] = servicesRes.data.map((row) => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        icon: row.icon_name || "Code2",
+        category: "Enterprise Engineering",
+        shortDesc: row.short_description,
+        fullDesc: row.full_description,
+        features: Array.isArray(row.features) ? row.features : [],
+        techStack: [],
+        startingPrice: row.pricing_overview || "$10,000+",
+        turnaroundTime: "4-8 Weeks",
+        isPopular: Number(row.sort_order ?? 0) === 0,
+      }));
+    }
+
+    if (caseStudiesRes.data && caseStudiesRes.data.length > 0) {
+      pages["case-studies"] = caseStudiesRes.data.map((row) => ({
+        id: row.id,
+        title: row.title,
+        client: row.client_name,
+        industry: row.industry,
+        projectType: row.category || "Web Platform",
+        imageUrl: row.cover_image_url || undefined,
+        liveUrl: row.external_url || undefined,
+        summary: row.summary,
+        impactMetric1: Array.isArray(row.results) && row.results[0] ? row.results[0].split(":")[0]?.trim() || "100%" : "100%",
+        impactLabel1: Array.isArray(row.results) && row.results[0] ? row.results[0].split(":")[1]?.trim() || "Verified Delivery" : "Verified Delivery",
+        impactMetric2: Array.isArray(row.results) && row.results[1] ? row.results[1].split(":")[0]?.trim() || "SLA" : "SLA",
+        impactLabel2: Array.isArray(row.results) && row.results[1] ? row.results[1].split(":")[1]?.trim() || "Uptime" : "Uptime",
+        techStack: Array.isArray(row.technologies) ? row.technologies : [],
+        challenge: row.challenge,
+        solution: row.solution,
+        isFeatured: Boolean(row.featured),
+      }));
+    }
+
+    if (slidesRes.data && slidesRes.data.length > 0) {
+      pages["hero-slides"] = slidesRes.data.map((row) => ({
+        id: row.id,
+        title: row.title,
+        subtitle: row.tagline || row.label,
+        status: row.status === "draft" || row.status === "archived" ? row.status : "published",
+        order: Number(row.sort_order ?? 0),
+        mediaUrl: row.image_url,
+      }));
+    }
+
+    if (techRes.data && techRes.data.length > 0) {
+      pages["tech-stack"] = techRes.data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category || "Backend",
+        icon: row.icon_name || "Code2",
+        level: row.role || "Production",
+        featuredInHero: row.status === "published",
+      }));
+    }
+
+    if (processStepsRes.data && processStepsRes.data.length > 0) {
+      pages["process-steps"] = processStepsRes.data.map((row, idx) => ({
+        id: row.id,
+        stepNumber: row.step_number || String(idx + 1).padStart(2, "0"),
+        phaseName: row.phase_name || `Stage ${String(idx + 1).padStart(2, "0")}`,
+        name: row.name,
+        duration: row.duration || "Week 1",
+        iconName: row.icon_name || "Compass",
+        summary: row.summary,
+        deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
+        qualityGate: row.quality_gate || "Verified Sign-Off",
+        status: row.status === "draft" || row.status === "review" || row.status === "archived" ? row.status : "published",
+        order: Number(row.sort_order ?? idx + 1),
+      }));
+    }
+
+    if (faqsRes.data && faqsRes.data.length > 0) {
+      pages["faqs"] = faqsRes.data.map((row, idx) => ({
+        id: row.id,
+        question: row.question,
+        answer: row.answer,
+        category: row.category || "General",
+        status: row.status === "draft" || row.status === "review" || row.status === "archived" ? row.status : "published",
+        order: Number(row.sort_order ?? idx + 1),
+      }));
+    }
+
+    if (industriesRes.data && industriesRes.data.length > 0) {
+      pages["industries"] = industriesRes.data.map((row, idx) => ({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        accent: row.accent,
+        iconName: row.icon_name || "Landmark",
+        challenge: row.challenge,
+        solution: row.solution,
+        complianceTags: Array.isArray(row.compliance_tags) ? row.compliance_tags : [],
+        metrics: row.metrics || "",
+        status: row.status === "draft" || row.status === "review" || row.status === "archived" ? row.status : "published",
+        order: Number(row.sort_order ?? idx + 1),
+      }));
     }
 
     return NextResponse.json(

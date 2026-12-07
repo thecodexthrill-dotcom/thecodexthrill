@@ -48,7 +48,11 @@ export const HomePage: React.FC = () => {
     services, 
     caseStudies, 
     techStack, 
-    testimonials, 
+    testimonials,
+    processSteps,
+    faqs,
+    industries,
+    cmsHydrated,
     setCurrentTab,
     setActiveAdminTab,
     isSuperAdmin 
@@ -65,42 +69,7 @@ export const HomePage: React.FC = () => {
     setMounted(true);
   }, []);
 
-  const fallbackSlides: HeroSlide[] = [
-    {
-      id: 'slide-fb-1',
-      title: 'TheCodexThrill Engineering Studio',
-      subtitle: 'Agra Head Office & Mathura Branch Pods · Dual-Hub IT Delivery',
-      status: 'published',
-      order: 1,
-      mediaUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1600&q=80'
-    },
-    {
-      id: 'slide-fb-2',
-      title: 'High-Concurrency Distributed Cloud Architecture',
-      subtitle: 'Sub-20ms edge latency, Kubernetes clusters & multi-region failover',
-      status: 'published',
-      order: 2,
-      mediaUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80'
-    },
-    {
-      id: 'slide-fb-3',
-      title: 'Autonomous AI Agents & Multi-Model Inference Mesh',
-      subtitle: 'Gemini 3.8 Live, agentic tool workflows, RAG & vector ledgers',
-      status: 'published',
-      order: 3,
-      mediaUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1600&q=80'
-    },
-    {
-      id: 'slide-fb-4',
-      title: 'Zero-Trust Multi-Tenant Database & Cryptographic Verification',
-      subtitle: 'PostgreSQL Row-Level Security with tamper-proof sign-off ledgers',
-      status: 'published',
-      order: 4,
-      mediaUrl: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1600&q=80'
-    }
-  ];
-
-  const rawSlides = (heroSlides && heroSlides.length > 0) ? heroSlides : fallbackSlides;
+  const rawSlides: HeroSlide[] = [...(heroSlides || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const publishedSlides = rawSlides.filter(s => s.status === 'published');
   const activeSlides = publishedSlides.length > 0 ? publishedSlides : rawSlides;
   const currentActiveSlide = activeSlides[activeSlideIndex] || activeSlides[0];
@@ -521,7 +490,11 @@ export const HomePage: React.FC = () => {
                 alt={currentActiveSlide?.title || 'TheCodexThrill Showcase'}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1600&q=80';
+                  const target = e.target as HTMLImageElement;
+                  if (!target.dataset.fallbackApplied) {
+                    target.dataset.fallbackApplied = '1';
+                    target.src = '/brand/thecodexthrill-banner.jpg';
+                  }
                 }}
               />
             )}
@@ -558,7 +531,7 @@ export const HomePage: React.FC = () => {
                   {currentActiveSlide?.title}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#b4b2aa] leading-relaxed max-w-xl drop-shadow">
-                  Engineered with Next.js 15, PostgreSQL Row-Level Security, and Autonomous AI Agent runtime at TheCodexThrill dual engineering hubs (Agra &amp; Mathura).
+                  Engineered with Next.js 15, PostgreSQL Row-Level Security, and Autonomous AI Agent runtime by TheCodexThrill India engineering pods.
                 </p>
               </div>
 
@@ -575,6 +548,7 @@ export const HomePage: React.FC = () => {
 
             {/* Navigation Arrows on the Canvas (Always visible on mobile touch, hover on desktop) */}
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveSlideIndex((prev) => (prev > 0 ? prev - 1 : activeSlides.length - 1));
@@ -582,10 +556,11 @@ export const HomePage: React.FC = () => {
               className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer z-10"
               aria-label="Previous Slide"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} aria-hidden="true" />
             </button>
 
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveSlideIndex((prev) => (prev < activeSlides.length - 1 ? prev + 1 : 0));
@@ -593,16 +568,19 @@ export const HomePage: React.FC = () => {
               className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer z-10"
               aria-label="Next Slide"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={18} aria-hidden="true" />
             </button>
           </div>
 
           {/* Interactive Scrollable Filmstrip / Thumbnails Rail */}
-          <div className="flex items-center gap-3 overflow-x-auto pb-2 pt-1 scrollbar-thin">
+          <div className="flex items-center gap-3 overflow-x-auto pb-2 pt-1 scrollbar-thin" role="tablist" aria-label="Featured architecture slides">
             {activeSlides.map((slide, idx) => {
               const isSelected = idx === activeSlideIndex;
               return (
                 <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
                   key={slide.id || idx}
                   onClick={() => setActiveSlideIndex(idx)}
                   className={`relative flex items-center gap-3 p-2 rounded-xl text-left transition-all shrink-0 w-64 sm:w-72 border cursor-pointer ${
@@ -618,7 +596,11 @@ export const HomePage: React.FC = () => {
                       alt={slide.title}
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=400&q=80';
+                        const target = e.target as HTMLImageElement;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = '1';
+                          target.src = '/brand/thecodexthrill-banner.jpg';
+                        }
                       }}
                     />
                     {slide.mediaUrl?.match(/\.(mp4|webm|ogg)|video/i) && (
@@ -702,7 +684,7 @@ export const HomePage: React.FC = () => {
               onClick={() => setCurrentTab('services')}
               className="text-xs font-mono text-[#c59836] dark:text-[#dfb15b] hover:text-[#f4cc82] flex items-center gap-1 group"
             >
-              <span>View All 6 Specialized Practices</span>
+              <span>View All {services.length} Specialized Practices</span>
               <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
@@ -996,65 +978,71 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 7: THE 4-STEP SPRINT METHODOLOGY (HOW WE DELIVER) */}
+      {/* SECTION 7: THE 6-STAGE STRUCTURED ENGINEERING LIFECYCLE (DB & CMS DRIVEN) */}
       <section className="px-4 sm:px-6 lg:px-8 bg-[#f8f7f2] dark:bg-[#0c0e0e] py-16 border-y border-[#dfddd4] dark:border-[#282a29]">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-mono uppercase tracking-widest text-[#dfb15b] font-bold">
-              Engineering Lifecycle
+              Structured Engineering Lifecycle
             </span>
             <h2 className="text-3xl font-extrabold text-[#171714] dark:text-[#f5f4f0]">
-              The 4-Step Production Delivery Sprint
+              6-Stage Production Delivery Process
             </h2>
             <p className="text-xs sm:text-sm text-[#5a5953] dark:text-[#b4b2aa]">
-              Our battle-tested workflow ensures deterministic velocity, zero tech debt, and cryptographic quality from concept to production.
+              Deterministic velocity from Discovery &amp; UI/UX Design Systems to QA, Cloud Launch, and 6-Month Active SLA Warranty.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] space-y-4 relative shadow-sm">
-              <span className="text-3xl font-extrabold font-mono text-[#dfb15b]/30 block">01</span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold">DAYS 1 – 3</span>
-                <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Architecture Blueprinting &amp; Threat Modeling</h3>
-                <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                  We draft multi-tenant schema specifications, API contracts, RLS kernel policies, and identify security threat vectors before writing code.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] space-y-4 relative shadow-sm">
-              <span className="text-3xl font-extrabold font-mono text-[#dfb15b]/30 block">02</span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold">WEEK 1</span>
-                <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Interactive Sandbox &amp; Automated CI/CD</h3>
-                <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                  Client receives a live staging sandbox on Day 7 with automated PR previews, branch tests, and interactive UI component playgrounds.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] space-y-4 relative shadow-sm">
-              <span className="text-3xl font-extrabold font-mono text-[#dfb15b]/30 block">03</span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold">WEEKS 2 – 4</span>
-                <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Hardened Build &amp; RLS Isolation Verification</h3>
-                <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                  Full-stack engineering of web platforms, mobile apps, or AI agent pipelines backed by unit tests, penetration scans, and 0-leakage verification.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] space-y-4 relative shadow-sm">
-              <span className="text-3xl font-extrabold font-mono text-[#dfb15b]/30 block">04</span>
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold">DELIVERY &amp; WARRANTY</span>
-                <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Cryptographic Sign-off &amp; 6-Month Active SLA</h3>
-                <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                  100% intellectual property transfer, cryptographic ledger hashing, and 180 days of active warranty covering bug fixes and maintenance at zero cost.
-                </p>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {processSteps
+              .filter((step) => step.status === 'published')
+              .sort((a, b) => a.order - b.order)
+              .map((step) => (
+                <div
+                  key={step.id}
+                  className="p-6 rounded-2xl bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] space-y-4 relative shadow-sm flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-3xl font-extrabold font-mono text-[#dfb15b]/30">
+                        {step.stepNumber}
+                      </span>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#dfb15b]/10 text-[#dfb15b] font-bold">
+                        {step.duration}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#7d7c75] dark:text-[#85857e] block">
+                        {step.phaseName}
+                      </span>
+                      <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">
+                        {step.name}
+                      </h3>
+                      <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
+                        {step.summary}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="pt-3 border-t border-[#dfddd4] dark:border-[#282a29] space-y-2">
+                    {step.deliverables && step.deliverables.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {step.deliverables.slice(0, 3).map((d, dIdx) => (
+                          <span
+                            key={dIdx}
+                            className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f8f7f2] dark:bg-[#181b1d] border border-[#dfddd4] dark:border-[#282a29] text-[#5a5953] dark:text-[#b4b2aa]"
+                          >
+                            {d}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="text-[10px] font-mono text-[#dfb15b] font-semibold flex items-center gap-1.5">
+                      <ShieldCheck size={12} aria-hidden="true" />
+                      <span>Gate: {step.qualityGate}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
       </section>
@@ -1080,84 +1068,48 @@ export const HomePage: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <CreditCard size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">FinTech &amp; Digital Banking</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                Cryptographically audited transaction ledgers, escrow milestone systems, double-entry accounting engines, and PCI-DSS compliance.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                PCI-DSS · Multi-Tenant RLS · Escrow
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <Activity size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">HealthTech &amp; Telehealth</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                HIPAA-compliant video consultations with WebRTC, real-time patient vitals telemetry, and AI-assisted clinical note transcription.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                HIPAA · WebRTC · AI Clinical Notes
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <Truck size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Logistics &amp; Global Fleet</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                Real-time vessel and truck dispatch telemetry control planes, customs document validation pipelines, and GPS tracking.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                Kafka · Sub-Second Dispatch · IoT
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <ShoppingBag size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">High-Throughput E-Commerce</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                Headless storefronts built on Next.js 15, lightning-fast UPI / Razorpay / Stripe checkouts, and flash-sale traffic absorption.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                Next.js 15 · Edge Cache · Instant Checkout
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <Cpu size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Autonomous AI Agents &amp; RAG</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                Tool-augmented multi-agent systems, context-grounded hybrid search vectors, and structured schema extraction pipelines.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                Gemini 2.5/3.8 · LangChain · pgvector
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
-                <Layers size={20} />
-              </div>
-              <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">Turnkey Multi-Tenant SaaS</h3>
-              <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
-                Complete subscription platforms with team seats, developer API keys, usage-based rate limits, and administrative controls.
-              </p>
-              <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
-                Stripe Billing · PostgreSQL RLS · RBAC
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-cms-hydrated={cmsHydrated ? 'true' : 'false'}>
+            {industries
+              .filter((ind) => ind.status === 'published')
+              .sort((a, b) => a.order - b.order)
+              .map((ind) => {
+                const iconEl =
+                  ind.iconName === 'Activity' ? <Activity size={20} aria-hidden="true" /> :
+                  ind.iconName === 'Truck' ? <Truck size={20} aria-hidden="true" /> :
+                  ind.iconName === 'ShoppingBag' ? <ShoppingBag size={20} aria-hidden="true" /> :
+                  ind.iconName === 'Cpu' ? <Cpu size={20} aria-hidden="true" /> :
+                  ind.iconName === 'Layers' ? <Layers size={20} aria-hidden="true" /> :
+                  ind.iconName === 'Building2' ? <Building2 size={20} aria-hidden="true" /> :
+                  <CreditCard size={20} aria-hidden="true" />;
+                return (
+                  <div
+                    key={ind.id}
+                    className="p-6 rounded-2xl bg-white dark:bg-[#101212] border border-[#dfddd4] dark:border-[#282a29] space-y-3 hover:border-[#dfb15b]/50 shadow-sm transition-all flex flex-col justify-between"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="w-10 h-10 rounded-xl bg-[#dfb15b]/10 border border-[#dfb15b]/30 flex items-center justify-center text-[#dfb15b]">
+                          {iconEl}
+                        </div>
+                        {ind.metrics && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f8f7f2] dark:bg-[#181b1d] border border-[#dfddd4] dark:border-[#282a29] text-[#dfb15b] font-bold">
+                            {ind.metrics}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-[#171714] dark:text-[#f5f4f0]">{ind.title}</h3>
+                      <p className="text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed">
+                        {ind.solution}
+                      </p>
+                    </div>
+                    <div className="pt-2 text-[10px] font-mono text-[#dfb15b] font-bold">
+                      {ind.complianceTags && ind.complianceTags.length > 0
+                        ? ind.complianceTags.join(' · ')
+                        : ind.accent}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       </section>
@@ -1173,66 +1125,51 @@ export const HomePage: React.FC = () => {
               Frequently Asked Questions
             </h2>
             <p className="text-xs sm:text-sm text-[#5a5953] dark:text-[#b4b2aa]">
-              Transparent information on intellectual property ownership, our 6-month active warranty, pricing models, and regional hubs in Agra and Mathura.
+              Transparent answers on intellectual property ownership, our 6-stage delivery process, 6-month active SLA warranty, pricing models, and India-based engineering pods.
             </p>
           </div>
 
           <div className="space-y-3">
-            {[
-              {
-                q: 'What makes TheCodexThrill Agra & Mathura’s #1 Software and IT Company?',
-                a: 'TheCodexThrill combines Silicon Valley-grade software engineering (Next.js 15, React 19, TypeScript, PostgreSQL Multi-Tenant RLS, and Autonomous AI Agents) with physical local offices in Uttar Pradesh (Global Head Office in Agra and AI Innovation Lab in Mathura). Clients enjoy in-person architecture strategy meetings, 100% intellectual property ownership, and our signature 6-Month Active Code Warranty.'
-              },
-              {
-                q: 'Who owns the intellectual property and source code produced by TheCodexThrill?',
-                a: 'You own 100% of the intellectual property, proprietary source code, repositories, and architecture documentation. Upon milestone completion, full ownership and repository permissions are cryptographically transferred to your company. We do not lock clients into proprietary vendor platforms.'
-              },
-              {
-                q: 'What is included in the signature 6-Month Active Code Warranty?',
-                a: 'Every production deliverable is backed by our 180-day SLA warranty at zero extra charge. This guarantees swift remediation of any unexpected bugs, zero-day security patch updates, performance tuning, and server configuration support.'
-              },
-              {
-                q: 'How does TheCodexThrill guarantee confidentiality and data security?',
-                a: 'We operate under strict bilateral Non-Disclosure Agreements (NDAs). All development occurs in air-gapped staging environments with PostgreSQL kernel-level Row-Level Security (RLS) isolation. No internal credentials, sensitive business figures, or employee information are ever exposed to the public.'
-              },
-              {
-                q: 'Can TheCodexThrill engineer both native mobile apps and enterprise web platforms?',
-                a: 'Yes. Our specialized engineering pods build unified cross-platform mobile apps for iOS and Android using React Native and Flutter, as well as high-throughput cloud web applications with Next.js, Go microservices, and AWS / Google Cloud infrastructure.'
-              },
-              {
-                q: 'How does your location-aware sprint pricing work?',
-                a: 'We provide transparent, fixed-sprint pricing. Our interactive estimator automatically detects your location to display pricing in Indian Rupees (₹ INR) for Indian enterprises or US Dollars ($ USD) for international partners, with zero hidden hourly billing surprises.'
-              }
-            ].map((faq, idx) => {
-              const isOpen = openFaqIndex === idx;
+            {faqs
+              .filter((faq) => faq.status === 'published')
+              .sort((a, b) => a.order - b.order)
+              .map((faq, idx) => {
+                const isOpen = openFaqIndex === idx;
+                const answerId = `home-faq-answer-${idx}`;
 
-              return (
-                <div
-                  key={idx}
-                  className="bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] rounded-2xl overflow-hidden shadow-sm transition-all"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full p-5 text-left flex items-center justify-between gap-4"
+                return (
+                  <div
+                    key={faq.id || idx}
+                    className="bg-white dark:bg-[#121415] border border-[#dfddd4] dark:border-[#282a29] rounded-2xl overflow-hidden shadow-sm transition-all"
                   >
-                    <span className="text-sm font-bold text-[#171714] dark:text-[#f5f4f0]">
-                      {faq.q}
-                    </span>
-                    <ChevronDown
-                      size={18}
-                      className={`text-[#dfb15b] shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                    />
-                  </button>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={answerId}
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="w-full p-5 text-left flex items-center justify-between gap-4"
+                    >
+                      <span className="text-sm font-bold text-[#171714] dark:text-[#f5f4f0]">
+                        {faq.question}
+                      </span>
+                      <ChevronDown
+                        size={18}
+                        aria-hidden="true"
+                        className={`text-[#dfb15b] shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
 
-                  {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed border-t border-[#dfddd4] dark:border-[#282a29] bg-[#fcfbf8] dark:bg-[#141719]">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    {isOpen && (
+                      <div
+                        id={answerId}
+                        className="px-5 pb-5 pt-1 text-xs text-[#5a5953] dark:text-[#b4b2aa] leading-relaxed border-t border-[#dfddd4] dark:border-[#282a29] bg-[#fcfbf8] dark:bg-[#141719]"
+                      >
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
           </div>
         </div>
       </section>
@@ -1242,29 +1179,31 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto bg-white dark:bg-[#101212] border-2 border-[#dfb15b]/40 rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-md relative overflow-hidden">
           <div className="max-w-2xl mx-auto space-y-3">
             <span className="text-xs font-mono uppercase tracking-widest text-[#dfb15b] font-bold">
-              Agra Head Office &amp; Mathura Regional AI Lab
+              TheCodexThrill India · Enterprise Engineering Studio
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#171714] dark:text-[#f5f4f0]">
               Ready to Architect Your Next Production System?
             </h2>
             <p className="text-xs sm:text-sm text-[#5a5953] dark:text-[#b4b2aa]">
-              Partner with Agra &amp; Mathura’s premier engineering firm. Fixed-price sprints, 100% intellectual property ownership, and 6-month active SLA code warranty.
+              Partner with India’s high-velocity software, mobile app, CRM, and AI engineering team. Fixed-price sprints, 100% IP ownership, and 6-month active SLA code warranty.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <button
+              type="button"
               onClick={() => setCurrentTab('estimator')}
               className="px-6 py-3.5 rounded-xl bg-[#dfb15b] hover:bg-[#cf9e42] text-[#080909] font-bold text-xs font-mono shadow-sm flex items-center gap-2"
             >
               <span>Instant Project Estimator (₹ / $)</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => setCurrentTab('contact')}
               className="px-6 py-3.5 rounded-xl bg-[#eeece5] dark:bg-[#181b1d] border border-[#dfddd4] dark:border-[#282a29] text-[#171714] dark:text-[#f5f4f0] font-mono text-xs font-semibold hover:border-[#dfb15b]/40"
             >
-              Consult Architects in Agra / Mathura
+              Schedule Architecture Consultation
             </button>
           </div>
         </div>

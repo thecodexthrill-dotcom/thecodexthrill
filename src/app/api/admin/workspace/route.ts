@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminApiContext } from "@/lib/supabase/api-auth";
+import { initialVerificationRecords } from "@/data/companyInitialData";
 import type {
   AuditLogItem,
   BillingInvoice,
@@ -9,15 +10,19 @@ import type {
   CaseStudyItem,
   ClientAccount,
   CompanyServiceItem,
+  FaqItem,
   FileAsset,
   HeroSlide,
+  IndustryItem,
   LeadItem,
   NotificationItem,
+  ProcessStepItem,
   ProjectItem,
   SupportTicket,
   TaskItem,
   TechStackItem,
   UserRole,
+  VerificationRecord,
 } from "@/types/company";
 
 export const dynamic = "force-dynamic";
@@ -236,6 +241,9 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     authUsersRes,
     siteSettingsRes,
     cmsPagesRes,
+    processStepsRes,
+    faqsRes,
+    industriesRes,
   ] = await Promise.all([
     adminClient.from("platform_sales_leads").select("*").order("created_at", { ascending: false }),
     adminClient.from("organizations").select("*").neq("status", "deleted").order("created_at", { ascending: false }),
@@ -263,6 +271,9 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     adminClient.auth.admin.listUsers({ page: 1, perPage: 500 }),
     adminClient.from("cms_site_settings").select("key, value"),
     adminClient.from("cms_pages").select("slug, content, updated_at"),
+    adminClient.from("cms_process_steps").select("*").order("sort_order", { ascending: true }),
+    adminClient.from("cms_faqs").select("*").order("sort_order", { ascending: true }),
+    adminClient.from("cms_industries").select("*").order("sort_order", { ascending: true }),
   ]);
 
   const dbLatencyMs = Math.round((performance.now() - started) * 100) / 100;
@@ -525,6 +536,49 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     featuredInHero: row.status === "published",
   }));
 
+  const processSteps: ProcessStepItem[] = (processStepsRes.data ?? []).map((row, idx) => ({
+    id: row.id,
+    stepNumber: row.step_number || String(idx + 1).padStart(2, "0"),
+    phaseName: row.phase_name || `Stage ${String(idx + 1).padStart(2, "0")}`,
+    name: row.name,
+    duration: row.duration || "Week 1",
+    iconName: row.icon_name || "Compass",
+    summary: row.summary,
+    deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
+    qualityGate: row.quality_gate || "Verified Sign-Off",
+    status: (row.status === "draft" || row.status === "review" || row.status === "archived"
+      ? row.status
+      : "published") as ProcessStepItem["status"],
+    order: Number(row.sort_order ?? idx + 1),
+  }));
+
+  const faqs: FaqItem[] = (faqsRes.data ?? []).map((row, idx) => ({
+    id: row.id,
+    question: row.question,
+    answer: row.answer,
+    category: row.category || "General",
+    status: (row.status === "draft" || row.status === "review" || row.status === "archived"
+      ? row.status
+      : "published") as FaqItem["status"],
+    order: Number(row.sort_order ?? idx + 1),
+  }));
+
+  const industries: IndustryItem[] = (industriesRes.data ?? []).map((row, idx) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    accent: row.accent,
+    iconName: row.icon_name || "Landmark",
+    challenge: row.challenge,
+    solution: row.solution,
+    complianceTags: Array.isArray(row.compliance_tags) ? row.compliance_tags : [],
+    metrics: row.metrics || "",
+    status: (row.status === "draft" || row.status === "review" || row.status === "archived"
+      ? row.status
+      : "published") as IndustryItem["status"],
+    order: Number(row.sort_order ?? idx + 1),
+  }));
+
   const auditLogs: AuditLogItem[] = (auditRes.data ?? []).map((row) => {
     const actorEmail =
       (row.actor_user_id && userEmailById.get(row.actor_user_id)) || "system@thecodexthrill.com";
@@ -616,6 +670,10 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     superAdminEmail,
   };
 
+  const verifications: VerificationRecord[] = Array.isArray(cmsModules["verifications"])
+    ? (cmsModules["verifications"] as VerificationRecord[])
+    : initialVerificationRecords;
+
   return {
     leads,
     clients,
@@ -630,6 +688,10 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     services,
     heroSlides,
     techStack,
+    processSteps,
+    faqs,
+    industries,
+    verifications,
     auditLogs,
     cmsModules,
     siteSettingsMap,
@@ -792,7 +854,9 @@ export async function POST(request: NextRequest) {
         if (
           typeof payload.message === "string" ||
           typeof payload.serviceInterested === "string" ||
-          typeof payload.budgetRange === "string"
+          typeof payload.budgetRange === "string" ||
+          typeof payload.timeline === "string" ||
+          typeof payload.phone === "string"
         ) {
           const { data: existing } = await adminClient
             .from("platform_sales_leads")
@@ -1257,6 +1321,28 @@ export async function POST(request: NextRequest) {
       }
       case "portfolio.update": {
         const id = String(payload.id || "");
+        if (!isUuid(id)) {
+          const title = String(payload.title || "Case Study").trim();
+          const { error } = await adminClient.from("cms_case_studies").insert({
+            slug: slugify(title, "case-study"),
+            title,
+            client_name: String(payload.client || "Enterprise Client"),
+            industry: String(payload.industry || "SaaS"),
+            category: String(payload.projectType || "Web Platform"),
+            summary: String(payload.summary || title),
+            challenge: String(payload.challenge || "Enterprise architecture scalability."),
+            solution: String(payload.solution || "Full-stack Next.js and Supabase RLS."),
+            technologies: Array.isArray(payload.techStack) ? payload.techStack.map(String) : ["Next.js", "PostgreSQL"],
+            cover_image_url: typeof payload.imageUrl === "string" && payload.imageUrl ? payload.imageUrl : null,
+            external_url: typeof payload.liveUrl === "string" && payload.liveUrl ? payload.liveUrl : null,
+            featured: Boolean(payload.isFeatured ?? true),
+            status: "published",
+            created_by: actorId,
+            updated_by: actorId,
+          });
+          if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+          break;
+        }
         const updateFields: Record<string, unknown> = { updated_by: actorId };
         if (typeof payload.title === "string" && payload.title.trim()) updateFields.title = payload.title.trim();
         if (typeof payload.client === "string") updateFields.client_name = payload.client;
@@ -1282,6 +1368,7 @@ export async function POST(request: NextRequest) {
       }
       case "portfolio.delete": {
         const id = String(payload.id || "");
+        if (!isUuid(id)) break;
         const { error } = await adminClient.from("cms_case_studies").delete().eq("id", id);
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         await writeAudit("cms_case_study.deleted", "cms_case_studies", id);
@@ -1358,6 +1445,23 @@ export async function POST(request: NextRequest) {
       }
       case "service.update": {
         const id = String(payload.id || "");
+        if (!isUuid(id)) {
+          const title = String(payload.title || "Engineering Service").trim();
+          const { error } = await adminClient.from("cms_services").insert({
+            slug: slugify(String(payload.slug || title), "service"),
+            title,
+            short_description: String(payload.shortDesc || title),
+            full_description: String(payload.fullDesc || payload.shortDesc || title),
+            icon_name: String(payload.icon || "Code2"),
+            features: Array.isArray(payload.features) ? payload.features.map(String) : [],
+            pricing_overview: String(payload.startingPrice || "$10,000+"),
+            status: "published",
+            created_by: actorId,
+            updated_by: actorId,
+          });
+          if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+          break;
+        }
         const updateFields: Record<string, unknown> = { updated_by: actorId };
         if (typeof payload.title === "string") updateFields.title = payload.title;
         if (typeof payload.shortDesc === "string") updateFields.short_description = payload.shortDesc;
@@ -1372,6 +1476,7 @@ export async function POST(request: NextRequest) {
       }
       case "service.delete": {
         const id = String(payload.id || "");
+        if (!isUuid(id)) break;
         const { error } = await adminClient.from("cms_services").delete().eq("id", id);
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         await writeAudit("cms_service.deleted", "cms_services", id);
@@ -1419,6 +1524,7 @@ export async function POST(request: NextRequest) {
       }
       case "slide.delete": {
         const id = String(payload.id || "");
+        if (!isUuid(id)) break;
         const { error } = await adminClient.from("cms_hero_slides").delete().eq("id", id);
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         await writeAudit("cms_hero_slide.deleted", "cms_hero_slides", id);
@@ -1466,6 +1572,277 @@ export async function POST(request: NextRequest) {
         const { error } = await adminClient.from("cms_tech_stack").delete().eq("id", id);
         if (error) return NextResponse.json({ error: error.message }, { status: 400 });
         await writeAudit("cms_tech_stack.deleted", "cms_tech_stack", id);
+        break;
+      }
+
+      // ---------------------- DELIVERY PROCESS STEPS ----------------------
+      case "process_step.create": {
+        const name = String(payload.name || "").trim();
+        const summary = String(payload.summary || "").trim();
+        if (!name || !summary) {
+          return NextResponse.json({ error: "Process step name and summary are required." }, { status: 400 });
+        }
+        const deliverables = Array.isArray(payload.deliverables)
+          ? payload.deliverables.map((d) => String(d).trim()).filter(Boolean)
+          : [];
+        const { data: created, error } = await adminClient
+          .from("cms_process_steps")
+          .insert({
+            step_number: String(payload.stepNumber || "01"),
+            phase_name: String(payload.phaseName || "Engineering Phase"),
+            name,
+            duration: String(payload.duration || "1 Week"),
+            icon_name: String(payload.iconName || "Compass"),
+            summary,
+            deliverables,
+            quality_gate: String(payload.qualityGate || "Verified Sign-Off"),
+            status: payload.status === "draft" || payload.status === "review" || payload.status === "archived"
+              ? payload.status
+              : "published",
+            sort_order: Number(payload.order ?? 1),
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .select("id")
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_process_step.created", "cms_process_steps", created?.id ?? null, { name });
+        break;
+      }
+      case "process_step.update": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) {
+          return NextResponse.json({ error: "Valid database process step ID required." }, { status: 400 });
+        }
+        const updateFields: Record<string, unknown> = { updated_by: actorId };
+        if (typeof payload.stepNumber === "string") updateFields.step_number = payload.stepNumber;
+        if (typeof payload.phaseName === "string") updateFields.phase_name = payload.phaseName;
+        if (typeof payload.name === "string") updateFields.name = payload.name;
+        if (typeof payload.duration === "string") updateFields.duration = payload.duration;
+        if (typeof payload.iconName === "string") updateFields.icon_name = payload.iconName;
+        if (typeof payload.summary === "string") updateFields.summary = payload.summary;
+        if (Array.isArray(payload.deliverables)) {
+          updateFields.deliverables = payload.deliverables.map((d) => String(d).trim()).filter(Boolean);
+        }
+        if (typeof payload.qualityGate === "string") updateFields.quality_gate = payload.qualityGate;
+        if (typeof payload.order === "number") updateFields.sort_order = payload.order;
+        if (payload.status === "draft" || payload.status === "review" || payload.status === "published" || payload.status === "archived") {
+          updateFields.status = payload.status;
+        }
+        const { error } = await adminClient.from("cms_process_steps").update(updateFields).eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_process_step.updated", "cms_process_steps", id, updateFields);
+        break;
+      }
+      case "process_step.delete": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) break;
+        const { error } = await adminClient.from("cms_process_steps").delete().eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_process_step.deleted", "cms_process_steps", id);
+        break;
+      }
+
+      // ---------------------- ENGINEERING FAQS ----------------------
+      case "faq.create": {
+        const question = String(payload.question || "").trim();
+        const answer = String(payload.answer || "").trim();
+        if (!question || !answer) {
+          return NextResponse.json({ error: "FAQ question and answer are required." }, { status: 400 });
+        }
+        const { data: created, error } = await adminClient
+          .from("cms_faqs")
+          .insert({
+            question,
+            answer,
+            category: String(payload.category || "General"),
+            status: payload.status === "draft" || payload.status === "review" || payload.status === "archived"
+              ? payload.status
+              : "published",
+            sort_order: Number(payload.order ?? 1),
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .select("id")
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_faq.created", "cms_faqs", created?.id ?? null, { question });
+        break;
+      }
+      case "faq.update": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) {
+          return NextResponse.json({ error: "Valid database FAQ ID required." }, { status: 400 });
+        }
+        const updateFields: Record<string, unknown> = { updated_by: actorId };
+        if (typeof payload.question === "string") updateFields.question = payload.question;
+        if (typeof payload.answer === "string") updateFields.answer = payload.answer;
+        if (typeof payload.category === "string") updateFields.category = payload.category;
+        if (typeof payload.order === "number") updateFields.sort_order = payload.order;
+        if (payload.status === "draft" || payload.status === "review" || payload.status === "published" || payload.status === "archived") {
+          updateFields.status = payload.status;
+        }
+        const { error } = await adminClient.from("cms_faqs").update(updateFields).eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_faq.updated", "cms_faqs", id, updateFields);
+        break;
+      }
+      case "faq.delete": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) break;
+        const { error } = await adminClient.from("cms_faqs").delete().eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_faq.deleted", "cms_faqs", id);
+        break;
+      }
+
+      // ---------------------- SECTOR / INDUSTRY CAPABILITIES ----------------------
+      case "industry.create": {
+        const title = String(payload.title || "").trim();
+        const challenge = String(payload.challenge || "").trim();
+        const solution = String(payload.solution || "").trim();
+        if (!title || !challenge || !solution) {
+          return NextResponse.json({ error: "Industry title, challenge, and solution are required." }, { status: 400 });
+        }
+        const complianceTags = Array.isArray(payload.complianceTags)
+          ? payload.complianceTags.map((t) => String(t).trim()).filter(Boolean)
+          : [];
+        const { data: created, error } = await adminClient
+          .from("cms_industries")
+          .insert({
+            slug: slugify(title, "industry"),
+            title,
+            accent: String(payload.accent || "Enterprise Ready"),
+            icon_name: String(payload.iconName || "Landmark"),
+            challenge,
+            solution,
+            compliance_tags: complianceTags,
+            metrics: String(payload.metrics || "Production Verified"),
+            status: payload.status === "draft" || payload.status === "review" || payload.status === "archived"
+              ? payload.status
+              : "published",
+            sort_order: Number(payload.order ?? 1),
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .select("id")
+          .single();
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_industry.created", "cms_industries", created?.id ?? null, { title });
+        break;
+      }
+      case "industry.update": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) {
+          return NextResponse.json({ error: "Valid database industry ID required." }, { status: 400 });
+        }
+        const updateFields: Record<string, unknown> = { updated_by: actorId };
+        if (typeof payload.title === "string") updateFields.title = payload.title;
+        if (typeof payload.accent === "string") updateFields.accent = payload.accent;
+        if (typeof payload.iconName === "string") updateFields.icon_name = payload.iconName;
+        if (typeof payload.challenge === "string") updateFields.challenge = payload.challenge;
+        if (typeof payload.solution === "string") updateFields.solution = payload.solution;
+        if (Array.isArray(payload.complianceTags)) {
+          updateFields.compliance_tags = payload.complianceTags.map((t) => String(t).trim()).filter(Boolean);
+        }
+        if (typeof payload.metrics === "string") updateFields.metrics = payload.metrics;
+        if (typeof payload.order === "number") updateFields.sort_order = payload.order;
+        if (payload.status === "draft" || payload.status === "review" || payload.status === "published" || payload.status === "archived") {
+          updateFields.status = payload.status;
+        }
+        const { error } = await adminClient.from("cms_industries").update(updateFields).eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_industry.updated", "cms_industries", id, updateFields);
+        break;
+      }
+      case "industry.delete": {
+        const id = String(payload.id || "");
+        if (!isUuid(id)) break;
+        const { error } = await adminClient.from("cms_industries").delete().eq("id", id);
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        await writeAudit("cms_industry.deleted", "cms_industries", id);
+        break;
+      }
+
+      // ---------------------- VERIFICATION CERTIFICATES ----------------------
+      case "verification.create":
+      case "verification.update":
+      case "verification.delete": {
+        const { data: existingPage } = await adminClient
+          .from("cms_pages")
+          .select("content")
+          .eq("slug", "verifications")
+          .maybeSingle();
+
+        let currentList: VerificationRecord[] = [...initialVerificationRecords];
+        if (existingPage?.content) {
+          let parsed: unknown = existingPage.content;
+          if (typeof existingPage.content === "string") {
+            try {
+              parsed = JSON.parse(existingPage.content);
+            } catch {
+              parsed = null;
+            }
+          }
+          if (Array.isArray(parsed)) {
+            currentList = parsed as VerificationRecord[];
+          }
+        }
+
+        if (action === "verification.create") {
+          const verificationCode = String(payload.verificationCode || "").trim().toUpperCase();
+          const recipientName = String(payload.recipientName || "").trim();
+          const projectTitle = String(payload.projectTitle || "").trim();
+          if (!verificationCode || !recipientName || !projectTitle) {
+            return NextResponse.json({ error: "Verification code, recipient, and project title are required." }, { status: 400 });
+          }
+          const cryptoBytes = Array.from({ length: 32 }, () =>
+            Math.floor(Math.random() * 256).toString(16).padStart(2, "0"),
+          ).join("");
+          const createdRecord: VerificationRecord = {
+            id: String(payload.id || `vr-${Date.now()}`),
+            verificationCode,
+            recipientName,
+            projectTitle,
+            type: (payload.type as VerificationRecord["type"]) || "Project Delivery Sign-off",
+            issueDate: String(payload.issueDate || new Date().toISOString().slice(0, 10)),
+            validUntil: String(payload.validUntil || ""),
+            status: (payload.status as VerificationRecord["status"]) || "Valid",
+            architectureStack: Array.isArray(payload.architectureStack) ? (payload.architectureStack as string[]) : [],
+            deliverables: Array.isArray(payload.deliverables) ? (payload.deliverables as string[]) : [],
+            gitCommitHash: String(payload.gitCommitHash || ""),
+            leadArchitect: String(payload.leadArchitect || "TheCodexThrill Engineering Board"),
+            issuer: String(payload.issuer || "TheCodexThrill India"),
+            cryptographicHash: String(payload.cryptographicHash || `0x${cryptoBytes}`),
+          };
+          currentList = [createdRecord, ...currentList];
+          await writeAudit("verification.created", "cms_pages", null, { verificationCode, recipientName });
+        } else if (action === "verification.update") {
+          const id = String(payload.id || "");
+          currentList = currentList.map((item) =>
+            item.id === id ? { ...item, ...(payload as Partial<VerificationRecord>), id } : item,
+          );
+          await writeAudit("verification.updated", "cms_pages", null, { id });
+        } else {
+          const id = String(payload.id || "");
+          currentList = currentList.filter((item) => item.id !== id);
+          await writeAudit("verification.deleted", "cms_pages", null, { id });
+        }
+
+        const { error: upsertErr } = await adminClient
+          .from("cms_pages")
+          .upsert(
+            {
+              slug: "verifications",
+              title: "Authenticity & IP Verifications",
+              content: currentList,
+              status: "published",
+              published_at: new Date().toISOString(),
+              updated_by: actorId,
+            },
+            { onConflict: "slug" },
+          );
+        if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 400 });
         break;
       }
 

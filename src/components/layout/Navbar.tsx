@@ -87,7 +87,16 @@ export const Navbar: React.FC = () => {
             
             {/* TheCodexThrill Official Brand Lockup */}
             <div 
+              role="button"
+              tabIndex={0}
+              aria-label="TheCodexThrill Home"
               onClick={() => handleNavClick('home')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleNavClick('home');
+                }
+              }}
               className="flex items-center gap-3.5 cursor-pointer group shrink-0"
             >
               {/* Official TheCodexThrill Monogram Mark */}
@@ -125,7 +134,9 @@ export const Navbar: React.FC = () => {
               
               {/* Home */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('home') ? 'page' : undefined}
                 onClick={() => handleNavClick('home')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('home') 
@@ -138,7 +149,9 @@ export const Navbar: React.FC = () => {
 
               {/* About */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('about') ? 'page' : undefined}
                 onClick={() => handleNavClick('about')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('about') 
@@ -155,7 +168,11 @@ export const Navbar: React.FC = () => {
                 onMouseEnter={() => setActiveMegaCategory('services')}
               >
                 <button
+                  type="button"
                   suppressHydrationWarning
+                  aria-expanded={Boolean(activeMegaCategory)}
+                  aria-haspopup="menu"
+                  aria-current={isActive('services') ? 'page' : undefined}
                   onClick={() => {
                     handleNavClick('services');
                     setActiveMegaCategory(activeMegaCategory ? null : 'services');
@@ -167,13 +184,15 @@ export const Navbar: React.FC = () => {
                   }`}
                 >
                   <span>Services</span>
-                  <ChevronDown size={14} className={`transition-transform duration-200 ${activeMegaCategory ? 'rotate-180 text-[#dfb15b]' : ''}`} />
+                  <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${activeMegaCategory ? 'rotate-180 text-[#dfb15b]' : ''}`} />
                 </button>
               </div>
 
               {/* Work (Portfolio) */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('portfolio') ? 'page' : undefined}
                 onClick={() => handleNavClick('portfolio')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('portfolio') 
@@ -186,7 +205,9 @@ export const Navbar: React.FC = () => {
 
               {/* Estimator */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('estimator') ? 'page' : undefined}
                 onClick={() => handleNavClick('estimator')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('estimator') 
@@ -199,7 +220,9 @@ export const Navbar: React.FC = () => {
 
               {/* Verify */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('verify') ? 'page' : undefined}
                 onClick={() => handleNavClick('verify')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('verify') 
@@ -212,7 +235,9 @@ export const Navbar: React.FC = () => {
 
               {/* Contact */}
               <button
+                type="button"
                 suppressHydrationWarning
+                aria-current={isActive('contact') ? 'page' : undefined}
                 onClick={() => handleNavClick('contact')}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   isActive('contact') 
@@ -229,11 +254,13 @@ export const Navbar: React.FC = () => {
               
               {/* Theme Toggle Button */}
               <button
+                type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle visual theme"
+                aria-pressed={theme === 'dark'}
                 className="w-9 h-9 rounded-lg bg-[#eeece5] dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] flex items-center justify-center text-[#68675f] dark:text-[#b4b2aa] hover:text-[#dfb15b] transition-colors"
               >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
               </button>
 
               {/* Conditional Authentication State: Logged In vs Visitor */}
@@ -241,6 +268,9 @@ export const Navbar: React.FC = () => {
                 /* Authenticated User Menu */
                 <div className="relative">
                   <button
+                    type="button"
+                    aria-expanded={userDropdownOpen}
+                    aria-haspopup="menu"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                     className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-lg bg-white dark:bg-[#151818] border border-[#dfddd4] dark:border-[#282a29] hover:border-[#dfb15b]/50 transition-all text-left"
                   >
@@ -344,11 +374,13 @@ export const Navbar: React.FC = () => {
 
               {/* Mobile Menu Hamburger */}
               <button
+                type="button"
+                aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-lg text-[#68675f] dark:text-[#b4b2aa] hover:text-[#171714] dark:hover:text-[#f5f4f0] bg-[#eeece5] dark:bg-[#151818] min-w-[38px] min-h-[38px] flex items-center justify-center"
                 aria-label="Toggle Navigation Menu"
               >
-                {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
               </button>
             </div>
           </div>

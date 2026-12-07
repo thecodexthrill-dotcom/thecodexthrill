@@ -353,6 +353,7 @@ export interface CompanySettings {
   phone: string;
   email: string;
   securityEmail: string;
+  supportEmail?: string;
   mathuraEmail?: string;
   mathuraPhone?: string;
   canonicalOrigin: string;
@@ -436,13 +437,86 @@ export interface WorkspaceTelemetry {
   superAdminEmail: string;
 }
 
+export interface AboutHighlightItem {
+  id: string;
+  title: string;
+  desc: string;
+  iconName: string;
+}
+
+export interface AboutMilestoneItem {
+  id: string;
+  year: string;
+  badge: string;
+  title: string;
+  desc: string;
+}
+
+export interface AboutNdaItem {
+  id: string;
+  title: string;
+  desc: string;
+}
+
 export interface AboutContentConfig {
   badge: string;
   headline: string;
   subheadline: string;
   missionStatement: string;
   offices?: OfficeHubConfig;
+  highlightsBadge?: string;
+  highlightsTitle?: string;
+  highlights?: AboutHighlightItem[];
   pillars: EngineeringPillar[];
+  milestonesBadge?: string;
+  milestonesTitle?: string;
+  milestonesDesc?: string;
+  milestones?: AboutMilestoneItem[];
+  methodologyBadge?: string;
+  methodologyTitle?: string;
+  methodologyDesc?: string;
+  methodology?: AboutHighlightItem[];
+  ndaBadge?: string;
+  ndaTitle?: string;
+  ndaPolicyTag?: string;
+  ndaCommitments?: AboutNdaItem[];
   leaders: LeadershipMember[];
   compliance: ComplianceItem[];
+}
+
+export interface ProcessStepItem {
+  id: string;
+  stepNumber: string;
+  phaseName: string;
+  name: string;
+  duration: string;
+  iconName: string;
+  summary: string;
+  deliverables: string[];
+  qualityGate: string;
+  status: 'draft' | 'review' | 'published' | 'archived';
+  order: number;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  status: 'draft' | 'review' | 'published' | 'archived';
+  order: number;
+}
+
+export interface IndustryItem {
+  id: string;
+  slug: string;
+  title: string;
+  accent: string;
+  iconName: string;
+  challenge: string;
+  solution: string;
+  complianceTags: string[];
+  metrics: string;
+  status: 'draft' | 'review' | 'published' | 'archived';
+  order: number;
 }

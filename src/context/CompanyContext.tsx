@@ -32,7 +32,11 @@ import {
   LeadershipMember,
   EngineeringPillar,
   ComplianceItem,
-  HeroSlide
+  HeroSlide,
+  WorkspaceTelemetry,
+  ProcessStepItem,
+  FaqItem,
+  IndustryItem
 } from '@/types/company';
 import { companyStorageService } from '@/services/companyStorageService';
 import {
@@ -56,7 +60,10 @@ import {
   initialSupportTickets,
   initialBlogArticles,
   initialFiles,
-  initialAboutContent
+  initialAboutContent,
+  initialProcessSteps,
+  initialFaqs,
+  initialIndustries
 } from '@/data/companyInitialData';
 import { leadEmailService } from '@/services/leadEmailService';
 import { supabaseStorageService, supabase } from '@/services/supabaseStorageService';
@@ -162,6 +169,23 @@ interface CompanyContextType {
   updateTechItem: (id: string, ts: Partial<TechStackItem>) => void;
   deleteTechItem: (id: string) => void;
 
+  processSteps: ProcessStepItem[];
+  addProcessStep: (ps: Omit<ProcessStepItem, 'id'>) => void;
+  updateProcessStep: (id: string, ps: Partial<ProcessStepItem>) => void;
+  deleteProcessStep: (id: string) => void;
+
+  faqs: FaqItem[];
+  addFaq: (f: Omit<FaqItem, 'id'>) => void;
+  updateFaq: (id: string, f: Partial<FaqItem>) => void;
+  deleteFaq: (id: string) => void;
+
+  industries: IndustryItem[];
+  addIndustry: (ind: Omit<IndustryItem, 'id'>) => void;
+  updateIndustry: (id: string, ind: Partial<IndustryItem>) => void;
+  deleteIndustry: (id: string) => void;
+
+  cmsHydrated: boolean;
+
   leads: LeadItem[];
   submitLead: (lead: Omit<LeadItem, 'id' | 'status' | 'submittedAt'>) => void;
   updateLead: (id: string, lead: Partial<LeadItem>) => void;
@@ -216,6 +240,7 @@ interface CompanyContextType {
   refreshAdminUsers: () => Promise<void>;
   deleteUser: (id: string, confirmationEmail?: string, typedConfirmation?: string) => Promise<boolean>;
   updateUserRole: (userId: string, newRole: UserRole) => Promise<boolean>;
+  updateUserProfile: (userId: string, fullName: string) => Promise<boolean>;
 
   aboutContent: AboutContentConfig;
   updateAboutContent: (a: AboutContentConfig) => void;
@@ -225,6 +250,10 @@ interface CompanyContextType {
   updatePillar: (id: string, p: Partial<EngineeringPillar>) => void;
   addPillar: (p: Omit<EngineeringPillar, 'id'>) => void;
   deletePillar: (id: string) => void;
+
+  workspaceTelemetry: WorkspaceTelemetry | null;
+  workspaceLoading: boolean;
+  refreshAdminWorkspace: () => Promise<void>;
 
   toastMessage: string;
   showToast: (msg: string) => void;
@@ -261,7 +290,7 @@ export const pathToState = (pathname: string): { tab: NavigationTab; adminTab: A
   if (clean === '/portal') {
     return { tab: 'portal', adminTab: 'overview' };
   }
-  if (clean === '/login' || clean === '/reset-password' || clean === '/forgot-password') {
+  if (clean === '/login') {
     return { tab: 'login', adminTab: 'overview' };
   }
   if (clean === '/invite') {
@@ -339,6 +368,8 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
   const [usersLoading, setUsersLoading] = useState<boolean>(false);
   const [invitations, setInvitations] = useState<InvitationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(initialAuditLogs);
+  const [workspaceTelemetry, setWorkspaceTelemetry] = useState<WorkspaceTelemetry | null>(null);
+  const [workspaceLoading, setWorkspaceLoading] = useState<boolean>(false);
 
   // CMS State (initialized with static defaults to prevent SSR/client mismatch)
   const [settings, setSettingsState] = useState<CompanySettings>(initialCompanySettings);
@@ -351,6 +382,10 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
   const [verifications, setVerificationsState] = useState<VerificationRecord[]>(initialVerificationRecords);
   const [testimonials, setTestimonialsState] = useState<TestimonialItem[]>(initialTestimonials);
   const [techStack, setTechStackState] = useState<TechStackItem[]>(initialTechStack);
+  const [processSteps, setProcessStepsState] = useState<ProcessStepItem[]>(initialProcessSteps);
+  const [faqs, setFaqsState] = useState<FaqItem[]>(initialFaqs);
+  const [industries, setIndustriesState] = useState<IndustryItem[]>(initialIndustries);
+  const [cmsHydrated, setCmsHydrated] = useState<boolean>(false);
   const [leads, setLeadsState] = useState<LeadItem[]>(initialLeads);
   const [clients, setClientsState] = useState<ClientAccount[]>(initialClients);
   const [projects, setProjectsState] = useState<ProjectItem[]>(initialProjects);
@@ -362,14 +397,12 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
   const [files, setFilesState] = useState<FileAsset[]>(initialFiles);
   const [aboutContent, setAboutContentState] = useState<AboutContentConfig>(initialAboutContent);
 
-  // Client hydration sync: load non-auth CMS local storage cache smoothly after mount and purge legacy auth keys
+  // Client hydration sync: load non-operational public CMS cache after mount and purge legacy operational/auth keys
   useEffect(() => {
     try {
       companyStorageService.clearLegacyAuthStorage();
       const savedTheme = companyStorageService.getTheme();
       if (savedTheme) setTheme(savedTheme);
-      const savedAuditLogs = companyStorageService.getAuditLogs();
-      if (savedAuditLogs) setAuditLogs(savedAuditLogs);
       const savedSettings = companyStorageService.getSettings();
       if (savedSettings) setSettingsState(savedSettings);
       const savedAnnouncement = companyStorageService.getAnnouncement();
@@ -390,24 +423,6 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       if (savedTestimonials && savedTestimonials.length > 0) setTestimonialsState(savedTestimonials);
       const savedTechStack = companyStorageService.getTechStack();
       if (savedTechStack && savedTechStack.length > 0) setTechStackState(savedTechStack);
-      const savedLeads = companyStorageService.getLeads();
-      if (savedLeads) setLeadsState(savedLeads);
-      const savedClients = companyStorageService.getClients();
-      if (savedClients) setClientsState(savedClients);
-      const savedProjects = companyStorageService.getProjects();
-      if (savedProjects) setProjectsState(savedProjects);
-      const savedTasks = companyStorageService.getTasks();
-      if (savedTasks) setTasksState(savedTasks);
-      const savedNotifications = companyStorageService.getNotifications();
-      if (savedNotifications) setNotificationsState(savedNotifications);
-      const savedInvoices = companyStorageService.getInvoices();
-      if (savedInvoices) setInvoicesState(savedInvoices);
-      const savedSupportTickets = companyStorageService.getSupportTickets();
-      if (savedSupportTickets) setSupportTicketsState(savedSupportTickets);
-      const savedBlogArticles = companyStorageService.getBlogArticles();
-      if (savedBlogArticles && savedBlogArticles.length > 0) setBlogArticlesState(savedBlogArticles);
-      const savedFiles = companyStorageService.getFiles();
-      if (savedFiles) setFilesState(savedFiles);
       const savedAbout = companyStorageService.getAboutContent();
       if (savedAbout) setAboutContentState(savedAbout);
     } catch (e) {
@@ -474,6 +489,17 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         setCurrentUserState(null);
         setUsers([]);
         setInvitations([]);
+        setLeadsState([]);
+        setClientsState([]);
+        setProjectsState([]);
+        setTasksState([]);
+        setInvoicesState([]);
+        setSupportTicketsState([]);
+        setNotificationsState([]);
+        setFilesState([]);
+        setBlogArticlesState([]);
+        setAuditLogs([]);
+        setWorkspaceTelemetry(null);
         setAuthLoading(false);
         return;
       }
@@ -510,12 +536,25 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
     window.addEventListener('popstate', handlePopState);
 
-    // Initial canonical sync if URL was non-standard or on direct load
+    // Normalize only legacy SPA alias paths; never overwrite standalone App Router routes like /reset-password or /invite/accept
     if (typeof window !== 'undefined') {
-      const route = pathToState(window.location.pathname);
-      const canonical = stateToPath(route.tab, route.adminTab);
-      if (window.location.pathname !== canonical && window.location.pathname !== '/' && window.location.pathname !== '') {
-        window.history.replaceState({ tab: route.tab, adminTab: route.adminTab }, '', canonical);
+      const legacyAliasPaths = new Set([
+        '/home',
+        '/work',
+        '/casestudies',
+        '/estimate',
+        '/cost-estimator',
+        '/admin/dashboard',
+        '/admin/users',
+        '/admin/hero',
+      ]);
+      const normalizedPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+      if (legacyAliasPaths.has(normalizedPath)) {
+        const route = pathToState(normalizedPath);
+        const canonical = stateToPath(route.tab, route.adminTab);
+        if (window.location.pathname !== canonical) {
+          window.history.replaceState({ tab: route.tab, adminTab: route.adminTab }, '', canonical);
+        }
       }
     }
 
@@ -524,11 +563,13 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   // Real-Time Supabase Cloud Database Hydration & Multi-Device Sync
   useEffect(() => {
+    let disposed = false;
     let unsubscribe: (() => void) | undefined;
 
     const hydrateFromSupabase = async () => {
       try {
         const cloudData = await supabaseStorageService.fetchAllModulesFromCloud();
+        if (disposed) return;
         
         if (cloudData['company-settings'] && !cloudData['company-settings'].seeded) {
           setSettingsState(prev => ({ ...prev, ...cloudData['company-settings'] }));
@@ -542,57 +583,34 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
           setHeroState(cloudData['hero']);
           companyStorageService.saveHero(cloudData['hero']);
         }
-        if (Array.isArray(cloudData['hero-slides']) && cloudData['hero-slides'].length > 0) {
+        if (Array.isArray(cloudData['hero-slides'])) {
           setHeroSlides(cloudData['hero-slides']);
           companyStorageService.saveHeroSlides(cloudData['hero-slides']);
         }
-        if (Array.isArray(cloudData['services']) && cloudData['services'].length > 0) {
+        if (Array.isArray(cloudData['services'])) {
           setServicesState(cloudData['services']);
           companyStorageService.saveServices(cloudData['services']);
         }
-        if (Array.isArray(cloudData['case-studies']) && cloudData['case-studies'].length > 0) {
+        if (Array.isArray(cloudData['case-studies'])) {
           setCaseStudiesState(cloudData['case-studies']);
           companyStorageService.saveCaseStudies(cloudData['case-studies']);
         }
-        if (Array.isArray(cloudData['tech-stack']) && cloudData['tech-stack'].length > 0) {
+        if (Array.isArray(cloudData['tech-stack'])) {
           setTechStackState(cloudData['tech-stack']);
           companyStorageService.saveTechStack(cloudData['tech-stack']);
         }
-        if (Array.isArray(cloudData['testimonials']) && cloudData['testimonials'].length > 0) {
+        if (Array.isArray(cloudData['process-steps'])) {
+          setProcessStepsState(cloudData['process-steps']);
+        }
+        if (Array.isArray(cloudData['faqs'])) {
+          setFaqsState(cloudData['faqs']);
+        }
+        if (Array.isArray(cloudData['industries'])) {
+          setIndustriesState(cloudData['industries']);
+        }
+        if (Array.isArray(cloudData['testimonials'])) {
           setTestimonialsState(cloudData['testimonials']);
           companyStorageService.saveTestimonials(cloudData['testimonials']);
-        }
-        if (Array.isArray(cloudData['leads'])) {
-          setLeadsState(cloudData['leads']);
-          companyStorageService.saveLeads(cloudData['leads']);
-        }
-        if (Array.isArray(cloudData['clients'])) {
-          setClientsState(cloudData['clients']);
-          companyStorageService.saveClients(cloudData['clients']);
-        }
-        if (Array.isArray(cloudData['projects'])) {
-          setProjectsState(cloudData['projects']);
-          companyStorageService.saveProjects(cloudData['projects']);
-        }
-        if (Array.isArray(cloudData['tasks'])) {
-          setTasksState(cloudData['tasks']);
-          companyStorageService.saveTasks(cloudData['tasks']);
-        }
-        if (Array.isArray(cloudData['invoices'])) {
-          setInvoicesState(cloudData['invoices']);
-          companyStorageService.saveInvoices(cloudData['invoices']);
-        }
-        if (Array.isArray(cloudData['support-tickets'])) {
-          setSupportTicketsState(cloudData['support-tickets']);
-          companyStorageService.saveSupportTickets(cloudData['support-tickets']);
-        }
-        if (Array.isArray(cloudData['blog-articles'])) {
-          setBlogArticlesState(cloudData['blog-articles']);
-          companyStorageService.saveBlogArticles(cloudData['blog-articles']);
-        }
-        if (Array.isArray(cloudData['files'])) {
-          setFilesState(cloudData['files']);
-          companyStorageService.saveFiles(cloudData['files']);
         }
         if (Array.isArray(cloudData['verifications'])) {
           setVerificationsState(cloudData['verifications']);
@@ -608,9 +626,13 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         }
       } catch (err) {
         console.warn('[CompanyContext] Supabase cloud hydration fallback:', err);
+      } finally {
+        if (!disposed) setCmsHydrated(true);
       }
 
-      // Realtime listener for cross-device sync (phone <-> laptop)
+      if (disposed) return;
+
+      // Realtime listener for public CMS modules across devices
       unsubscribe = supabaseStorageService.subscribeToCloudChanges((slug, content) => {
         if (!content) return;
         switch (slug) {
@@ -650,58 +672,25 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
               companyStorageService.saveTechStack(content);
             }
             break;
+          case 'process-steps':
+            if (Array.isArray(content)) {
+              setProcessStepsState(content);
+            }
+            break;
+          case 'faqs':
+            if (Array.isArray(content)) {
+              setFaqsState(content);
+            }
+            break;
+          case 'industries':
+            if (Array.isArray(content)) {
+              setIndustriesState(content);
+            }
+            break;
           case 'testimonials':
             if (Array.isArray(content)) {
               setTestimonialsState(content);
               companyStorageService.saveTestimonials(content);
-            }
-            break;
-          case 'leads':
-            if (Array.isArray(content)) {
-              setLeadsState(content);
-              companyStorageService.saveLeads(content);
-            }
-            break;
-          case 'clients':
-            if (Array.isArray(content)) {
-              setClientsState(content);
-              companyStorageService.saveClients(content);
-            }
-            break;
-          case 'projects':
-            if (Array.isArray(content)) {
-              setProjectsState(content);
-              companyStorageService.saveProjects(content);
-            }
-            break;
-          case 'tasks':
-            if (Array.isArray(content)) {
-              setTasksState(content);
-              companyStorageService.saveTasks(content);
-            }
-            break;
-          case 'invoices':
-            if (Array.isArray(content)) {
-              setInvoicesState(content);
-              companyStorageService.saveInvoices(content);
-            }
-            break;
-          case 'support-tickets':
-            if (Array.isArray(content)) {
-              setSupportTicketsState(content);
-              companyStorageService.saveSupportTickets(content);
-            }
-            break;
-          case 'blog-articles':
-            if (Array.isArray(content)) {
-              setBlogArticlesState(content);
-              companyStorageService.saveBlogArticles(content);
-            }
-            break;
-          case 'files':
-            if (Array.isArray(content)) {
-              setFilesState(content);
-              companyStorageService.saveFiles(content);
             }
             break;
           case 'verifications':
@@ -727,6 +716,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     hydrateFromSupabase();
 
     return () => {
+      disposed = true;
       if (unsubscribe) unsubscribe();
     };
   }, [currentUser?.id, currentUser?.mfaLevel]);
@@ -744,19 +734,33 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     setCurrentUserState(user);
   };
 
+  const cmsSaveTimersRef = React.useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
   const persistCloudModule = (
     slug: string,
     title: string,
     data: unknown,
     successToast?: string,
+    immediate = false,
   ) => {
-    void supabaseStorageService.saveModuleToCloud(slug, title, data).then((res) => {
-      if (!res.ok) {
-        showToast(res.error || `Failed to save ${title} to Supabase.`);
-      } else if (successToast) {
-        showToast(successToast);
-      }
-    });
+    const flush = () => {
+      void supabaseStorageService.saveModuleToCloud(slug, title, data).then((res) => {
+        if (!res.ok) {
+          showToast(res.error || `Failed to save ${title} to Supabase.`);
+        } else if (successToast) {
+          showToast(successToast);
+        }
+      });
+    };
+
+    if (cmsSaveTimersRef.current[slug]) {
+      clearTimeout(cmsSaveTimersRef.current[slug]);
+    }
+    if (immediate) {
+      flush();
+      return;
+    }
+    cmsSaveTimersRef.current[slug] = setTimeout(flush, 350);
   };
 
   const addAuditLog = (action: string, details: string) => {
@@ -1169,6 +1173,130 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     }
   }, [isSuperAdmin, isPlatformAdmin, refreshAdminUsers]);
 
+  const applyWorkspaceData = React.useCallback((ws: any, forceCmsSync = false) => {
+    if (!ws || typeof ws !== 'object') return;
+    if (Array.isArray(ws.leads)) setLeadsState(ws.leads);
+    if (Array.isArray(ws.clients)) setClientsState(ws.clients);
+    if (Array.isArray(ws.projects)) setProjectsState(ws.projects);
+    if (Array.isArray(ws.tasks)) setTasksState(ws.tasks);
+    if (Array.isArray(ws.invoices)) setInvoicesState(ws.invoices);
+    if (Array.isArray(ws.supportTickets)) setSupportTicketsState(ws.supportTickets);
+    if (Array.isArray(ws.notifications)) setNotificationsState(ws.notifications);
+    if (Array.isArray(ws.files)) setFilesState(ws.files);
+    if (Array.isArray(ws.blogArticles)) setBlogArticlesState(ws.blogArticles);
+    if (Array.isArray(ws.auditLogs)) setAuditLogs(ws.auditLogs);
+    if (Array.isArray(ws.caseStudies) && (ws.caseStudies.length > 0 || forceCmsSync)) {
+      setCaseStudiesState(ws.caseStudies);
+      companyStorageService.saveCaseStudies(ws.caseStudies);
+    }
+    if (Array.isArray(ws.services) && (ws.services.length > 0 || forceCmsSync)) {
+      setServicesState(ws.services);
+      companyStorageService.saveServices(ws.services);
+    }
+    if (Array.isArray(ws.heroSlides) && (ws.heroSlides.length > 0 || forceCmsSync)) {
+      setHeroSlides(ws.heroSlides);
+      companyStorageService.saveHeroSlides(ws.heroSlides);
+    }
+    if (Array.isArray(ws.techStack) && (ws.techStack.length > 0 || forceCmsSync)) {
+      setTechStackState(ws.techStack);
+      companyStorageService.saveTechStack(ws.techStack);
+    }
+    if (Array.isArray(ws.processSteps) && (ws.processSteps.length > 0 || forceCmsSync)) {
+      setProcessStepsState(ws.processSteps);
+    }
+    if (Array.isArray(ws.faqs) && (ws.faqs.length > 0 || forceCmsSync)) {
+      setFaqsState(ws.faqs);
+    }
+    if (Array.isArray(ws.industries) && (ws.industries.length > 0 || forceCmsSync)) {
+      setIndustriesState(ws.industries);
+    }
+    if (Array.isArray(ws.verifications) && (ws.verifications.length > 0 || forceCmsSync)) {
+      setVerificationsState(ws.verifications);
+      companyStorageService.saveVerifications(ws.verifications);
+    }
+    if (ws.telemetry) {
+      setWorkspaceTelemetry(ws.telemetry);
+      if (ws.telemetry.superAdminEmail) {
+        setSettingsState(prev =>
+          prev.superAdminEmail === ws.telemetry.superAdminEmail
+            ? prev
+            : { ...prev, superAdminEmail: ws.telemetry.superAdminEmail },
+        );
+      }
+    }
+  }, []);
+
+  const refreshAdminWorkspace = React.useCallback(async () => {
+    if (!isSuperAdmin && !isPlatformAdmin && !isDeveloper && !isSupportStaff) {
+      return;
+    }
+    setWorkspaceLoading(true);
+    try {
+      const res = await fetch('/api/admin/workspace', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const ws = await res.json();
+      applyWorkspaceData(ws);
+    } catch (err) {
+      console.warn('[CompanyContext] Failed to hydrate admin workspace:', err);
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  }, [isSuperAdmin, isPlatformAdmin, isDeveloper, isSupportStaff, applyWorkspaceData]);
+
+  useEffect(() => {
+    if (
+      (isSuperAdmin || isPlatformAdmin || isDeveloper || isSupportStaff) &&
+      currentUser?.mfaVerified
+    ) {
+      void refreshAdminWorkspace();
+    }
+  }, [
+    isSuperAdmin,
+    isPlatformAdmin,
+    isDeveloper,
+    isSupportStaff,
+    currentUser?.id,
+    currentUser?.mfaVerified,
+    refreshAdminWorkspace,
+  ]);
+
+  const mutateWorkspace = React.useCallback(
+    async (
+      action: string,
+      payload: Record<string, unknown>,
+      successToast?: string,
+      forceCmsSync = false,
+    ): Promise<boolean> => {
+      try {
+        const res = await fetch('/api/admin/workspace', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ action, payload }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(json.error || `Failed to save ${action} to Supabase.`);
+          return false;
+        }
+        if (json.workspace) {
+          applyWorkspaceData(json.workspace, forceCmsSync);
+        }
+        if (successToast) showToast(successToast);
+        return true;
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? err.message : 'Network error updating Supabase.');
+        return false;
+      }
+    },
+    [applyWorkspaceData],
+  );
+
   // Invitations (backed by Supabase RPC + Auth Admin API)
   const createInvitation = async (email: string, inviteRole: UserRole): Promise<boolean> => {
     if (!ensureSuperAdmin('generate system invitations')) return false;
@@ -1238,13 +1366,31 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     }
   };
 
-  // CMS Updates
+  // CMS Updates (bi-directionally sync company settings and regional office hubs)
   const updateSettings = (s: CompanySettings) => {
     if (!ensureSuperAdmin('update company settings')) return;
     setSettingsState(s);
     companyStorageService.saveSettings(s);
     persistCloudModule('company-settings', 'Company Settings', s);
-    addAuditLog('SETTINGS_UPDATED', 'Updated platform company settings & metadata.');
+
+    const syncedOffices = {
+      ...(aboutContent.offices || {}),
+      agraAddress: s.agraAddress || s.address,
+      agraPhone: s.phone,
+      agraEmail: s.email,
+      agraHours: s.workingHours || aboutContent.offices?.agraHours,
+      mathuraAddress: s.mathuraAddress || aboutContent.offices?.mathuraAddress,
+      mathuraPhone: s.mathuraPhone || s.phone,
+      mathuraEmail: s.mathuraEmail || aboutContent.offices?.mathuraEmail,
+      mathuraHours: s.mathuraWorkingHours || aboutContent.offices?.mathuraHours,
+    };
+    const syncedAbout: AboutContentConfig = {
+      ...aboutContent,
+      offices: syncedOffices,
+    };
+    setAboutContentState(syncedAbout);
+    companyStorageService.saveAboutContent(syncedAbout);
+    persistCloudModule('about-content', 'About Page Content & Offices', syncedAbout);
   };
 
   const updateAnnouncement = (a: AnnouncementBarConfig) => {
@@ -1275,33 +1421,17 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   const updateHeroSlide = (id: string, s: Partial<HeroSlide>) => {
     if (!ensureSuperAdmin('update hero slide')) return;
-    const updated = heroSlides.map(slide => slide.id === id ? { ...slide, ...s } : slide);
-    setHeroSlides(updated);
-    companyStorageService.saveHeroSlides(updated);
-    persistCloudModule('hero-slides', 'Hero Showcase Slides', updated, 'Hero media slide updated & synced to cloud.');
-    addAuditLog('HERO_SLIDE_UPDATED', `Updated hero slide ID ${id}`);
+    void mutateWorkspace('slide.update', { id, ...s }, 'Hero media slide updated in Supabase.', true);
   };
 
   const addHeroSlide = (s: Omit<HeroSlide, 'id'>) => {
     if (!ensureSuperAdmin('add hero slide')) return;
-    const newSlide: HeroSlide = {
-      ...s,
-      id: `slide-${Date.now()}`
-    };
-    const updated = [...heroSlides, newSlide];
-    setHeroSlides(updated);
-    companyStorageService.saveHeroSlides(updated);
-    persistCloudModule('hero-slides', 'Hero Showcase Slides', updated, 'Hero media slide published & synced to cloud.');
-    addAuditLog('HERO_SLIDE_ADDED', `Published new hero slide: ${s.title}`);
+    void mutateWorkspace('slide.create', { ...s }, 'Hero media slide published to Supabase.', true);
   };
 
   const deleteHeroSlide = (id: string) => {
     if (!ensureSuperAdmin('delete hero slide')) return;
-    const updated = heroSlides.filter(slide => slide.id !== id);
-    setHeroSlides(updated);
-    companyStorageService.saveHeroSlides(updated);
-    persistCloudModule('hero-slides', 'Hero Showcase Slides', updated, 'Hero media slide deleted & synced to cloud.');
-    addAuditLog('HERO_SLIDE_DELETED', `Deleted hero slide ID ${id}`);
+    void mutateWorkspace('slide.delete', { id }, 'Hero media slide deleted from Supabase.', true);
   };
 
   const revokeUserAccess = async (id: string, restore = false): Promise<boolean> => {
@@ -1400,30 +1530,17 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   const addService = (s: Omit<CompanyServiceItem, 'id'>) => {
     if (!ensureSuperAdmin('add service')) return;
-    const newS: CompanyServiceItem = { ...s, id: `srv-${Date.now()}` };
-    const updated = [newS, ...services];
-    setServicesState(updated);
-    companyStorageService.saveServices(updated);
-    persistCloudModule('services', 'Engineering Services', updated, 'Service published & synced to cloud.');
-    addAuditLog('SERVICE_ADDED', `New service added: ${s.title}`);
+    void mutateWorkspace('service.create', { ...s }, 'Service published to Supabase.', true);
   };
 
   const updateService = (id: string, s: Partial<CompanyServiceItem>) => {
     if (!ensureSuperAdmin('update service')) return;
-    const updated = services.map(item => item.id === id ? { ...item, ...s } : item);
-    setServicesState(updated);
-    companyStorageService.saveServices(updated);
-    persistCloudModule('services', 'Engineering Services', updated, 'Service updated & synced to cloud.');
-    addAuditLog('SERVICE_UPDATED', `Service updated ID: ${id}`);
+    void mutateWorkspace('service.update', { id, ...s }, 'Service updated in Supabase.', true);
   };
 
   const deleteService = (id: string) => {
     if (!ensureSuperAdmin('delete service')) return;
-    const updated = services.filter(s => s.id !== id);
-    setServicesState(updated);
-    companyStorageService.saveServices(updated);
-    persistCloudModule('services', 'Engineering Services', updated, 'Service deleted & synced to cloud.');
-    addAuditLog('SERVICE_DELETED', `Service deleted ID: ${id}`);
+    void mutateWorkspace('service.delete', { id }, 'Service deleted from Supabase.', true);
   };
 
   const updateCaseStudies = (c: CaseStudyItem[]) => {
@@ -1435,30 +1552,17 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   const addCaseStudy = (c: Omit<CaseStudyItem, 'id'>) => {
     if (!ensureSuperAdmin('add case study')) return;
-    const newC: CaseStudyItem = { ...c, id: `cs-${Date.now()}` };
-    const updated = [newC, ...caseStudies];
-    setCaseStudiesState(updated);
-    companyStorageService.saveCaseStudies(updated);
-    persistCloudModule('case-studies', 'Verified Case Studies & Projects', updated, 'Case study added & synced to cloud.');
-    addAuditLog('CASE_STUDY_ADDED', `Case study published: ${c.title}`);
+    void mutateWorkspace('portfolio.create', { ...c }, 'Case study saved to Supabase.', true);
   };
 
   const updateCaseStudy = (id: string, c: Partial<CaseStudyItem>) => {
     if (!ensureSuperAdmin('update case study')) return;
-    const updated = caseStudies.map(item => item.id === id ? { ...item, ...c } : item);
-    setCaseStudiesState(updated);
-    companyStorageService.saveCaseStudies(updated);
-    persistCloudModule('case-studies', 'Verified Case Studies & Projects', updated, 'Case study updated & synced to cloud.');
-    addAuditLog('CASE_STUDY_UPDATED', `Case study updated ID: ${id}`);
+    void mutateWorkspace('portfolio.update', { id, ...c }, 'Case study updated in Supabase.', true);
   };
 
   const deleteCaseStudy = (id: string) => {
     if (!ensureSuperAdmin('delete case study')) return;
-    const updated = caseStudies.filter(c => c.id !== id);
-    setCaseStudiesState(updated);
-    companyStorageService.saveCaseStudies(updated);
-    persistCloudModule('case-studies', 'Verified Case Studies & Projects', updated, 'Case study removed & synced to cloud.');
-    addAuditLog('CASE_STUDY_DELETED', `Case study deleted ID: ${id}`);
+    void mutateWorkspace('portfolio.delete', { id }, 'Case study deleted from Supabase.', true);
   };
 
   // Verification Engine
@@ -1486,8 +1590,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = [newV, ...verifications];
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
-    persistCloudModule('verifications', 'Authenticity & IP Verifications', updated, `Verification record ${v.verificationCode} issued & synced to cloud.`);
-    addAuditLog('VERIFICATION_RECORD_ISSUED', `Issued tamper-proof record: ${v.verificationCode} for ${v.recipientName}`);
+    void mutateWorkspace('verification.create', { ...newV }, `Verification record ${v.verificationCode} saved to Supabase.`, true);
     return newV;
   };
 
@@ -1496,8 +1599,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = verifications.map(item => item.id === id ? { ...item, ...v } : item);
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
-    persistCloudModule('verifications', 'Authenticity & IP Verifications', updated, 'Verification record updated & synced to cloud.');
-    addAuditLog('VERIFICATION_UPDATED', `Verification record updated ID: ${id}`);
+    void mutateWorkspace('verification.update', { id, ...v }, 'Verification record updated in Supabase.', true);
   };
 
   const deleteVerification = (id: string) => {
@@ -1505,8 +1607,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     const updated = verifications.filter(v => v.id !== id);
     setVerificationsState(updated);
     companyStorageService.saveVerifications(updated);
-    persistCloudModule('verifications', 'Authenticity & IP Verifications', updated, 'Verification record deleted & synced to cloud.');
-    addAuditLog('VERIFICATION_RECORD_REVOKED', `Revoked verification record ID: ${id}`);
+    void mutateWorkspace('verification.delete', { id }, 'Verification record deleted from Supabase.', true);
   };
 
   const verifyCode = (code: string): VerificationRecord | null => {
@@ -1558,79 +1659,92 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
   const addTechItem = (ts: Omit<TechStackItem, 'id'>) => {
     if (!ensureSuperAdmin('add tech stack item')) return;
-    const newTs: TechStackItem = { ...ts, id: `tech-${Date.now()}` };
-    const updated = [...techStack, newTs];
-    setTechStackState(updated);
-    companyStorageService.saveTechStack(updated);
-    persistCloudModule('tech-stack', 'Enterprise Technology Stack Matrix', updated, 'Technology added to matrix & synced to cloud.');
+    void mutateWorkspace('tech.create', { ...ts }, 'Technology added to Supabase.', true);
   };
 
   const updateTechItem = (id: string, ts: Partial<TechStackItem>) => {
     if (!ensureSuperAdmin('update tech stack item')) return;
-    const updated = techStack.map(item => item.id === id ? { ...item, ...ts } : item);
-    setTechStackState(updated);
-    companyStorageService.saveTechStack(updated);
-    persistCloudModule('tech-stack', 'Enterprise Technology Stack Matrix', updated, 'Tech matrix updated & synced to cloud.');
-    addAuditLog('TECH_ITEM_UPDATED', `Tech stack item updated ID: ${id}`);
+    void mutateWorkspace('tech.update', { id, ...ts }, 'Technology updated in Supabase.', true);
   };
 
   const deleteTechItem = (id: string) => {
     if (!ensureSuperAdmin('delete tech stack item')) return;
-    const updated = techStack.filter(t => t.id !== id);
-    setTechStackState(updated);
-    companyStorageService.saveTechStack(updated);
-    persistCloudModule('tech-stack', 'Enterprise Technology Stack Matrix', updated, 'Technology removed & synced to cloud.');
+    void mutateWorkspace('tech.delete', { id }, 'Technology removed from Supabase.', true);
+  };
+
+  // Delivery Process Steps (cms_process_steps)
+  const addProcessStep = (ps: Omit<ProcessStepItem, 'id'>) => {
+    if (!ensureSuperAdmin('add delivery process step')) return;
+    void mutateWorkspace('process_step.create', { ...ps }, 'Delivery stage saved to Supabase.', true);
+  };
+
+  const updateProcessStep = (id: string, ps: Partial<ProcessStepItem>) => {
+    if (!ensureSuperAdmin('update delivery process step')) return;
+    void mutateWorkspace('process_step.update', { id, ...ps }, 'Delivery stage updated in Supabase.', true);
+  };
+
+  const deleteProcessStep = (id: string) => {
+    if (!ensureSuperAdmin('delete delivery process step')) return;
+    void mutateWorkspace('process_step.delete', { id }, 'Delivery stage deleted from Supabase.', true);
+  };
+
+  // Engineering FAQs (cms_faqs)
+  const addFaq = (f: Omit<FaqItem, 'id'>) => {
+    if (!ensureSuperAdmin('add FAQ item')) return;
+    void mutateWorkspace('faq.create', { ...f }, 'FAQ added to Supabase.', true);
+  };
+
+  const updateFaq = (id: string, f: Partial<FaqItem>) => {
+    if (!ensureSuperAdmin('update FAQ item')) return;
+    void mutateWorkspace('faq.update', { id, ...f }, 'FAQ updated in Supabase.', true);
+  };
+
+  const deleteFaq = (id: string) => {
+    if (!ensureSuperAdmin('delete FAQ item')) return;
+    void mutateWorkspace('faq.delete', { id }, 'FAQ deleted from Supabase.', true);
+  };
+
+  // Sector / Industry Capabilities (cms_industries)
+  const addIndustry = (ind: Omit<IndustryItem, 'id'>) => {
+    if (!ensureSuperAdmin('add industry capability')) return;
+    void mutateWorkspace('industry.create', { ...ind }, 'Industry capability saved to Supabase.', true);
+  };
+
+  const updateIndustry = (id: string, ind: Partial<IndustryItem>) => {
+    if (!ensureSuperAdmin('update industry capability')) return;
+    void mutateWorkspace('industry.update', { id, ...ind }, 'Industry capability updated in Supabase.', true);
+  };
+
+  const deleteIndustry = (id: string) => {
+    if (!ensureSuperAdmin('delete industry capability')) return;
+    void mutateWorkspace('industry.delete', { id }, 'Industry capability deleted from Supabase.', true);
   };
 
   // Leads CRM (submitLead is public intake, update/delete strictly Super Admin)
   const submitLead = (lead: Omit<LeadItem, 'id' | 'status' | 'submittedAt'>) => {
-    const timestampStr = new Date().toLocaleString('en-US');
-    const recipients = leadEmailService.getRecipients();
-    const newLead: LeadItem = {
-      ...lead,
-      id: `lead-${Date.now()}`,
-      status: 'New',
-      submittedAt: timestampStr,
-      emailDispatched: true,
-      notifiedRecipients: recipients
-    };
-    const updated = [newLead, ...leads];
-    setLeadsState(updated);
-    companyStorageService.saveLeads(updated);
     void fetch('/api/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newLead),
-    }).catch((err) => {
-      console.warn('[TheCodexThrill Lead Persist Error]', err);
-    });
-
-    // Asynchronously dispatch full email details to authorized notification recipients
-    leadEmailService.sendLeadEmailNotification(newLead).then(res => {
-      console.info('[TheCodexThrill Lead Dispatched]', res);
-    }).catch(err => {
-      console.warn('[TheCodexThrill Lead Dispatch Error]', err);
-    });
-
-    // Also trigger live notification in Admin Panel
-    const newNotif: NotificationItem = {
-      id: `notif-${Date.now()}`,
-      type: 'SYSTEM',
-      title: `New Website Lead: ${lead.clientName}`,
-      description: `${lead.clientName} (${lead.company || 'Enterprise Enquiry'}) submitted ${lead.serviceInterested || 'General Enquiry'}. Full details dispatched to notification desk.`,
-      timestamp: timestampStr,
-      isRead: false,
-      actionTab: 'leads'
-    };
-    const updatedNotifs = [newNotif, ...notifications];
-    setNotificationsState(updatedNotifs);
-    companyStorageService.saveNotifications(updatedNotifs);
-
-    addAuditLog(
-      'INBOUND_LEAD_RECEIVED',
-      `Inbound enquiry received from ${lead.clientName} (${lead.company || lead.email}). Dispatched to notification desk.`
-    );
-    showToast('Inquiry received! Full details routed directly to Super Admin & TheCodexThrill engineering desk.');
+      body: JSON.stringify(lead),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(json.error || 'Failed to record inquiry in database.');
+          return;
+        }
+        if (json.lead) {
+          setLeadsState(prev => [json.lead, ...prev]);
+        }
+        if (isSuperAdmin && currentUser?.mfaVerified) {
+          void refreshAdminWorkspace();
+        }
+        showToast('Inquiry received! Recorded in database and routed to notification desk.');
+      })
+      .catch((err) => {
+        console.warn('[TheCodexThrill Lead Persist Error]', err);
+        showToast('Network error while recording inquiry.');
+      });
   };
 
   const resendLeadEmailNotification = async (leadId: string): Promise<boolean> => {
@@ -1640,306 +1754,162 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       return false;
     }
     const res = await leadEmailService.sendLeadEmailNotification(target);
-    addAuditLog('LEAD_EMAIL_RESENT', `Lead #${leadId} (${target.clientName}) details resent to notification desk.`);
     showToast('Lead notification dispatched to verified administrators.');
     return res.success;
   };
 
   const updateLead = (id: string, lead: Partial<LeadItem>) => {
     if (!ensureSuperAdmin('update lead information')) return;
-    const updated = leads.map(l => l.id === id ? { ...l, ...lead } : l);
-    setLeadsState(updated);
-    companyStorageService.saveLeads(updated);
-    persistCloudModule('leads', 'Client Inbound Leads CRM', updated, 'Lead details updated & synced to cloud.');
-    addAuditLog('LEAD_UPDATED', `Lead ${id} information updated.`);
+    void mutateWorkspace('lead.update', { id, ...lead }, 'Lead updated in Supabase.');
   };
 
   const updateLeadStatus = (id: string, status: LeadItem['status']) => {
     if (!ensureSuperAdmin('update lead status')) return;
-    const updated = leads.map(l => l.id === id ? { ...l, status } : l);
-    setLeadsState(updated);
-    companyStorageService.saveLeads(updated);
-    persistCloudModule('leads', 'Client Inbound Leads CRM', updated, `Lead status updated to ${status} & synced to cloud.`);
-    addAuditLog('LEAD_STATUS_UPDATED', `Lead ${id} status updated to ${status}.`);
+    void mutateWorkspace('lead.update', { id, status }, `Lead status updated to ${status}.`);
   };
 
   const deleteLead = (id: string) => {
     if (!ensureSuperAdmin('delete lead')) return;
-    const updated = leads.filter(l => l.id !== id);
-    setLeadsState(updated);
-    companyStorageService.saveLeads(updated);
-    persistCloudModule('leads', 'Client Inbound Leads CRM', updated, 'Lead archived & synced to cloud.');
+    void mutateWorkspace('lead.delete', { id }, 'Lead deleted from Supabase.');
   };
 
   // Clients
   const addClient = (c: Omit<ClientAccount, 'id' | 'joinedDate'>) => {
     if (!ensureSuperAdmin('create client account')) return;
-    const newClient: ClientAccount = {
-      ...c,
-      id: `client-${Date.now()}`,
-      joinedDate: new Date().toLocaleDateString('en-US')
-    };
-    const updated = [newClient, ...clients];
-    setClientsState(updated);
-    companyStorageService.saveClients(updated);
-    persistCloudModule('clients', 'Client Accounts & Organizations', updated, `Client account ${c.name} created successfully & synced to cloud.`);
-    addAuditLog('CLIENT_ACCOUNT_CREATED', `Created client account for ${c.name} (${c.contactEmail}).`);
+    void mutateWorkspace('client.create', { ...c }, `Client organization ${c.name} created in Supabase.`);
   };
 
   const updateClient = (id: string, c: Partial<ClientAccount>) => {
     if (!ensureSuperAdmin('update client account')) return;
-    const updated = clients.map(client => client.id === id ? { ...client, ...c } : client);
-    setClientsState(updated);
-    companyStorageService.saveClients(updated);
-    persistCloudModule('clients', 'Client Accounts & Organizations', updated, 'Client account updated & synced to cloud.');
-    addAuditLog('CLIENT_UPDATED', `Client account updated ID: ${id}`);
+    void mutateWorkspace('client.update', { id, ...c }, 'Client organization updated in Supabase.');
   };
 
   const deleteClient = (id: string) => {
     if (!ensureSuperAdmin('delete client account')) return;
-    const updated = clients.filter(c => c.id !== id);
-    setClientsState(updated);
-    companyStorageService.saveClients(updated);
-    persistCloudModule('clients', 'Client Accounts & Organizations', updated, 'Client account archived & synced to cloud.');
+    void mutateWorkspace('client.delete', { id }, 'Client organization archived in Supabase.');
   };
 
   // Projects
   const addProject = (p: Omit<ProjectItem, 'id'>) => {
     if (!ensureSuperAdmin('initialize project')) return;
-    const newProj: ProjectItem = {
-      ...p,
-      id: `proj-${Date.now()}`
-    };
-    const updated = [newProj, ...projects];
-    setProjectsState(updated);
-    companyStorageService.saveProjects(updated);
-    persistCloudModule('projects', 'Engineering Deliverables & Projects', updated, `Project ${p.name} created & synced to cloud.`);
-    addAuditLog('PROJECT_INITIALIZED', `Initialized engineering project ${p.name} for ${p.clientOrg}.`);
+    void mutateWorkspace('project.create', { ...p }, `Project ${p.name} created in Supabase.`);
   };
 
   const updateProject = (id: string, p: Partial<ProjectItem>) => {
     if (!ensureSuperAdmin('update project')) return;
-    const updated = projects.map(proj => proj.id === id ? { ...proj, ...p } : proj);
-    setProjectsState(updated);
-    companyStorageService.saveProjects(updated);
-    persistCloudModule('projects', 'Engineering Deliverables & Projects', updated, 'Project updated & synced to cloud.');
-    addAuditLog('PROJECT_UPDATED', `Project updated ID: ${id}`);
+    void mutateWorkspace('project.update', { id, ...p }, 'Project updated in Supabase.');
   };
 
   const deleteProject = (id: string) => {
     if (!ensureSuperAdmin('delete project')) return;
-    const updated = projects.filter(p => p.id !== id);
-    setProjectsState(updated);
-    companyStorageService.saveProjects(updated);
-    persistCloudModule('projects', 'Engineering Deliverables & Projects', updated, 'Project removed & synced to cloud.');
-    addAuditLog('PROJECT_DELETED', `Project deleted ID: ${id}`);
+    void mutateWorkspace('project.delete', { id }, 'Project deleted from Supabase.');
   };
 
   const updateProjectProgress = (id: string, progress: number, status?: ProjectItem['status']) => {
     if (!ensureSuperAdmin('update project progress')) return;
-    const updated = projects.map(p => {
-      if (p.id === id) {
-        return {
-          ...p,
-          progress,
-          status: status || (progress >= 100 ? 'COMPLETED' : 'IN_PROGRESS')
-        };
-      }
-      return p;
-    });
-    setProjectsState(updated);
-    companyStorageService.saveProjects(updated);
-    persistCloudModule('projects', 'Engineering Deliverables & Projects', updated, 'Project progress updated & synced to cloud.');
+    const nextStatus = status || (progress >= 100 ? 'COMPLETED' : 'IN_PROGRESS');
+    void mutateWorkspace('project.update', { id, progress, status: nextStatus }, 'Project progress updated in Supabase.');
   };
 
   // Tasks
   const addTask = (t: Omit<TaskItem, 'id'>) => {
     if (!ensureSuperAdmin('assign task')) return;
-    const newTask: TaskItem = {
-      ...t,
-      id: `task-${Date.now()}`
-    };
-    const updated = [newTask, ...tasks];
-    setTasksState(updated);
-    companyStorageService.saveTasks(updated);
-    persistCloudModule('tasks', 'Sprint Tasks & Backlog', updated, `Task assigned to ${t.assignee} & synced to cloud.`);
+    void mutateWorkspace('task.create', { ...t }, `Task created for ${t.assignee} in Supabase.`);
   };
 
   const updateTask = (id: string, t: Partial<TaskItem>) => {
     if (!ensureSuperAdmin('update task')) return;
-    const updated = tasks.map(task => task.id === id ? { ...task, ...t } : task);
-    setTasksState(updated);
-    companyStorageService.saveTasks(updated);
-    persistCloudModule('tasks', 'Sprint Tasks & Backlog', updated, 'Task updated & synced to cloud.');
+    void mutateWorkspace('task.update', { id, ...t }, 'Task updated in Supabase.');
   };
 
   const deleteTask = (id: string) => {
     if (!ensureSuperAdmin('delete task')) return;
-    const updated = tasks.filter(t => t.id !== id);
-    setTasksState(updated);
-    companyStorageService.saveTasks(updated);
-    persistCloudModule('tasks', 'Sprint Tasks & Backlog', updated, 'Task removed & synced to cloud.');
+    void mutateWorkspace('task.delete', { id }, 'Task deleted from Supabase.');
   };
 
   const toggleTaskStatus = (id: string) => {
     if (!ensureSuperAdmin('toggle task status')) return;
-    const updated = tasks.map(t => {
-      if (t.id === id) {
-        const nextStatus: TaskItem['status'] = t.status === 'DONE' ? 'IN_PROGRESS' : 'DONE';
-        return { ...t, status: nextStatus };
-      }
-      return t;
-    });
-    setTasksState(updated);
-    companyStorageService.saveTasks(updated);
-    persistCloudModule('tasks', 'Sprint Tasks & Backlog', updated);
+    const current = tasks.find(t => t.id === id);
+    const nextStatus: TaskItem['status'] = current?.status === 'DONE' ? 'IN_PROGRESS' : 'DONE';
+    void mutateWorkspace('task.update', { id, status: nextStatus });
   };
 
   // Notifications
   const markNotificationRead = (id: string) => {
-    const updated = notifications.map(n => n.id === id ? { ...n, isRead: true } : n);
-    setNotificationsState(updated);
-    companyStorageService.saveNotifications(updated);
+    void mutateWorkspace('notification.markRead', { id });
   };
 
   const markAllNotificationsRead = () => {
-    const updated = notifications.map(n => ({ ...n, isRead: true }));
-    setNotificationsState(updated);
-    companyStorageService.saveNotifications(updated);
-    showToast('All notifications marked as read.');
+    void mutateWorkspace('notification.markAllRead', {}, 'All notifications marked as read.');
   };
 
   const deleteNotification = (id: string) => {
     if (!ensureSuperAdmin('delete notification')) return;
-    const updated = notifications.filter(n => n.id !== id);
-    setNotificationsState(updated);
-    companyStorageService.saveNotifications(updated);
-    showToast('Notification deleted.');
+    void mutateWorkspace('notification.delete', { id }, 'Notification deleted.');
   };
 
   const clearAllNotifications = () => {
     if (!ensureSuperAdmin('clear all notifications')) return;
-    setNotificationsState([]);
-    companyStorageService.saveNotifications([]);
-    showToast('All notifications cleared.');
+    void mutateWorkspace('notification.clearAll', {}, 'All notifications cleared.');
   };
 
   // Invoices
   const addInvoice = (i: Omit<BillingInvoice, 'id'>) => {
     if (!ensureSuperAdmin('create billing invoice')) return;
-    const newInv: BillingInvoice = {
-      ...i,
-      id: `inv-${Date.now()}`
-    };
-    const updated = [newInv, ...invoices];
-    setInvoicesState(updated);
-    companyStorageService.saveInvoices(updated);
-    persistCloudModule('invoices', 'Commercial Billing & Invoices', updated, `Invoice ${i.invoiceNumber} generated & synced to cloud.`);
-    addAuditLog('INVOICE_GENERATED', `Generated invoice ${i.invoiceNumber} for ${i.clientName} ($${i.amount}).`);
+    void mutateWorkspace('invoice.create', { ...i }, `Invoice ${i.invoiceNumber} saved to Supabase.`);
   };
 
   const updateInvoice = (id: string, i: Partial<BillingInvoice>) => {
     if (!ensureSuperAdmin('update billing invoice')) return;
-    const updated = invoices.map(inv => inv.id === id ? { ...inv, ...i } : inv);
-    setInvoicesState(updated);
-    companyStorageService.saveInvoices(updated);
-    persistCloudModule('invoices', 'Commercial Billing & Invoices', updated, 'Invoice updated & synced to cloud.');
-    addAuditLog('INVOICE_UPDATED', `Invoice updated ID: ${id}`);
+    void mutateWorkspace('invoice.update', { id, ...i }, 'Invoice updated in Supabase.');
   };
 
   const deleteInvoice = (id: string) => {
     if (!ensureSuperAdmin('delete billing invoice')) return;
-    const updated = invoices.filter(inv => inv.id !== id);
-    setInvoicesState(updated);
-    companyStorageService.saveInvoices(updated);
-    persistCloudModule('invoices', 'Commercial Billing & Invoices', updated, 'Invoice removed & synced to cloud.');
-    addAuditLog('INVOICE_DELETED', `Invoice deleted ID: ${id}`);
+    void mutateWorkspace('invoice.delete', { id }, 'Invoice deleted from Supabase.');
   };
 
   // Support Tickets
   const addSupportTicket = (st: Omit<SupportTicket, 'id' | 'createdAt'>) => {
     if (!ensureSuperAdmin('open support ticket')) return;
-    const newTicket: SupportTicket = {
-      ...st,
-      id: `ticket-${Date.now()}`,
-      createdAt: new Date().toLocaleDateString('en-US')
-    };
-    const updated = [newTicket, ...supportTickets];
-    setSupportTicketsState(updated);
-    companyStorageService.saveSupportTickets(updated);
-    persistCloudModule('support-tickets', 'Helpdesk Support Tickets', updated, `Support ticket ${newTicket.ticketCode} logged & synced to cloud.`);
+    void mutateWorkspace('support.create', { ...st }, `Support ticket ${st.ticketCode} created in Supabase.`);
   };
 
   const updateSupportTicket = (id: string, st: Partial<SupportTicket>) => {
     if (!ensureSuperAdmin('update support ticket')) return;
-    const updated = supportTickets.map(ticket => ticket.id === id ? { ...ticket, ...st } : ticket);
-    setSupportTicketsState(updated);
-    companyStorageService.saveSupportTickets(updated);
-    persistCloudModule('support-tickets', 'Helpdesk Support Tickets', updated, 'Support ticket updated & synced to cloud.');
-    addAuditLog('SUPPORT_TICKET_UPDATED', `Support ticket updated ID: ${id}`);
+    void mutateWorkspace('support.update', { id, ...st }, 'Support ticket updated in Supabase.');
   };
 
   const deleteSupportTicket = (id: string) => {
     if (!ensureSuperAdmin('delete support ticket')) return;
-    const updated = supportTickets.filter(ticket => ticket.id !== id);
-    setSupportTicketsState(updated);
-    companyStorageService.saveSupportTickets(updated);
-    persistCloudModule('support-tickets', 'Helpdesk Support Tickets', updated, 'Support ticket removed & synced to cloud.');
-    addAuditLog('SUPPORT_TICKET_DELETED', `Support ticket deleted ID: ${id}`);
+    void mutateWorkspace('support.delete', { id }, 'Support ticket deleted from Supabase.');
   };
 
   // Blog Articles
   const addBlogArticle = (b: Omit<BlogArticle, 'id'>) => {
     if (!ensureSuperAdmin('publish blog article')) return;
-    const newBlog: BlogArticle = {
-      ...b,
-      id: `blog-${Date.now()}`
-    };
-    const updated = [newBlog, ...blogArticles];
-    setBlogArticlesState(updated);
-    companyStorageService.saveBlogArticles(updated);
-    persistCloudModule('blog-articles', 'Technical Articles & Insights', updated, `Blog article '${b.title}' published & synced to cloud.`);
+    void mutateWorkspace('blog.create', { ...b }, `Article '${b.title}' published to Supabase.`);
   };
 
   const updateBlogArticle = (id: string, b: Partial<BlogArticle>) => {
     if (!ensureSuperAdmin('update blog article')) return;
-    const updated = blogArticles.map(art => art.id === id ? { ...art, ...b } : art);
-    setBlogArticlesState(updated);
-    companyStorageService.saveBlogArticles(updated);
-    persistCloudModule('blog-articles', 'Technical Articles & Insights', updated, 'Blog article updated & synced to cloud.');
-    addAuditLog('BLOG_ARTICLE_UPDATED', `Blog article updated ID: ${id}`);
+    void mutateWorkspace('blog.update', { id, ...b }, 'Blog article updated in Supabase.');
   };
 
   const deleteBlogArticle = (id: string) => {
     if (!ensureSuperAdmin('delete blog article')) return;
-    const updated = blogArticles.filter(art => art.id !== id);
-    setBlogArticlesState(updated);
-    companyStorageService.saveBlogArticles(updated);
-    persistCloudModule('blog-articles', 'Technical Articles & Insights', updated, 'Blog article removed & synced to cloud.');
-    addAuditLog('BLOG_ARTICLE_DELETED', `Blog article deleted ID: ${id}`);
+    void mutateWorkspace('blog.delete', { id }, 'Blog article deleted from Supabase.');
   };
 
   // Files
   const addFile = (f: Omit<FileAsset, 'id' | 'uploadedAt'>) => {
     if (!ensureSuperAdmin('upload file asset')) return;
-    const newFile: FileAsset = {
-      ...f,
-      id: `file-${Date.now()}`,
-      uploadedAt: new Date().toLocaleDateString('en-US')
-    };
-    const updated = [newFile, ...files];
-    setFilesState(updated);
-    companyStorageService.saveFiles(updated);
-    persistCloudModule('files', 'Media & Asset Library', updated, `File ${f.name} uploaded & synced to cloud.`);
+    void mutateWorkspace('file.create', { ...f }, `Manifest ${f.name} recorded in Supabase.`);
   };
 
   const deleteFile = (id: string) => {
     if (!ensureSuperAdmin('delete file asset')) return;
-    const updated = files.filter(file => file.id !== id);
-    setFilesState(updated);
-    companyStorageService.saveFiles(updated);
-    persistCloudModule('files', 'Media & Asset Library', updated, 'File removed & synced to cloud.');
-    addAuditLog('FILE_DELETED', `File deleted ID: ${id}`);
+    void mutateWorkspace('file.delete', { id }, 'File deleted from Supabase.');
   };
 
   // Team & Users (strictly persisted in Supabase Auth & PostgreSQL RPCs)
@@ -2001,6 +1971,33 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       return true;
     } catch (err: any) {
       showToast(err?.message || 'Failed to update user role.');
+      return false;
+    }
+  };
+
+  const updateUserProfile = async (userId: string, fullName: string): Promise<boolean> => {
+    if (!ensureSuperAdmin('edit team member profile')) return false;
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_profile',
+          targetUserId: userId,
+          fullName: fullName.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Could not update user profile in Supabase.');
+        return false;
+      }
+      addAuditLog('USER_PROFILE_UPDATED', `Updated profile name for user ID ${userId}.`);
+      showToast(json.message || 'User profile updated in Supabase.');
+      await refreshAdminUsers();
+      return true;
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update user profile.');
       return false;
     }
   };
@@ -2186,6 +2183,22 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         updateTechItem,
         deleteTechItem,
 
+        processSteps,
+        addProcessStep,
+        updateProcessStep,
+        deleteProcessStep,
+
+        faqs,
+        addFaq,
+        updateFaq,
+        deleteFaq,
+
+        industries,
+        addIndustry,
+        updateIndustry,
+        deleteIndustry,
+        cmsHydrated,
+
         leads,
         submitLead,
         updateLead,
@@ -2240,6 +2253,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         refreshAdminUsers,
         deleteUser,
         updateUserRole,
+        updateUserProfile,
         revokeUserAccess,
 
         aboutContent,
@@ -2250,6 +2264,10 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         updatePillar,
         addPillar,
         deletePillar,
+
+        workspaceTelemetry,
+        workspaceLoading,
+        refreshAdminWorkspace,
 
         toastMessage,
         showToast,

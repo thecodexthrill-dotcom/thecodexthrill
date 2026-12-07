@@ -48,7 +48,7 @@ AUTOMATICALLY DISPATCHED TO:
 Manage this lead in Super Admin Console:
 https://thecodexthrill.com/admin/leads
 ==================================================================
-Head Office: Agra (UP) | Branch Office: Mathura (UP)
+TheCodexThrill India — Enterprise Software, Web, Mobile & AI Engineering
 TheCodexThrill - Build · Innovate · Deploy · Scale
 `;
 
@@ -107,7 +107,7 @@ TheCodexThrill - Build · Innovate · Deploy · Scale
 
   <div style="background: #101212; padding: 16px 24px; border-top: 1px solid #22262a; font-size: 11px; color: #68675f; text-align: center;">
     Delivered automatically to <strong>${SUPER_ADMIN_GMAIL}</strong> &amp; <strong>${COMPANY_OFFICIAL_GMAIL}</strong>.<br/>
-    TheCodexThrill™ · Head Office: Agra (UP) | Branch Office: Mathura (UP)
+    TheCodexThrill™ · India Software, Web, Mobile &amp; AI Engineering
   </div>
 </div>
 `;

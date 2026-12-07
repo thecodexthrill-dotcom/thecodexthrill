@@ -32,16 +32,16 @@ export function parseAuthCallbackParams(searchParams: URLSearchParams) {
   const otpType = rawOtpType && supportedOtpTypes.has(rawOtpType as AuthOtpType)
     ? rawOtpType as AuthOtpType
     : null;
-  const hasAuthError = Boolean(
-    searchParams.get("error") ||
-    searchParams.get("error_code") ||
-    searchParams.get("error_description"),
-  );
+  const errorCode = searchParams.get("error_code");
+  const isRecoveryError =
+    errorCode === "otp_expired" ||
+    errorCode === "otp_already_used" ||
+    errorCode === "flow_state_already_used";
   const next = requestedNext && safeDestinations.has(requestedNext)
     ? requestedNext
     : otpType === "invite"
       ? "/invite/accept"
-      : otpType === "recovery" || hasAuthError
+      : otpType === "recovery" || isRecoveryError
         ? "/reset-password"
         : "/auth/continue";
 
