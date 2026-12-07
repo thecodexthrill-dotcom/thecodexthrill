@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
+  mapSiteHeroSettingToConfig,
+  sanitizePublicSettings,
+} from "@/lib/cms-public-snapshot";
+import {
   getAuthenticatedWorkspaceContext,
   requireAdminApiContext,
 } from "@/lib/supabase/api-auth";
@@ -34,15 +38,6 @@ const ADMIN_CMS_SLUGS = new Set([
   "invoices",
   "support-tickets",
 ]);
-
-function sanitizePublicSettings(content: unknown): unknown {
-  if (!content || typeof content !== "object" || Array.isArray(content)) {
-    return content;
-  }
-  const clone = { ...(content as Record<string, unknown>) };
-  delete clone.superAdminEmail;
-  return clone;
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -130,8 +125,7 @@ export async function GET(request: NextRequest) {
       supabase
         .from("cms_site_settings")
         .select("key, value")
-        .eq("key", "company_settings")
-        .maybeSingle(),
+        .in("key", ["company_settings", "hero_content"]),
       supabase
         .from("cms_services")
         .select("*")
@@ -189,10 +183,16 @@ export async function GET(request: NextRequest) {
       pages[item.slug] = parsed;
     }
 
+    const settingsMap = new Map<string, unknown>();
+    for (const row of Array.isArray(siteSettingsRes.data) ? siteSettingsRes.data : []) {
+      if (row?.key) settingsMap.set(row.key, row.value);
+    }
+
+    const companySettingValue = settingsMap.get("company_settings");
     if (
-      siteSettingsRes.data?.value &&
-      typeof siteSettingsRes.data.value === "object" &&
-      !Array.isArray(siteSettingsRes.data.value)
+      companySettingValue &&
+      typeof companySettingValue === "object" &&
+      !Array.isArray(companySettingValue)
     ) {
       const existingSettings =
         pages["company-settings"] &&
@@ -202,12 +202,17 @@ export async function GET(request: NextRequest) {
           : {};
       let merged = {
         ...existingSettings,
-        ...(siteSettingsRes.data.value as Record<string, unknown>),
+        ...(companySettingValue as Record<string, unknown>),
       };
       if (!isAdminAuthorized) {
         merged = sanitizePublicSettings(merged) as Record<string, unknown>;
       }
       pages["company-settings"] = merged;
+    }
+
+    const heroSettingValue = settingsMap.get("hero_content");
+    if (heroSettingValue || pages["hero"]) {
+      pages["hero"] = mapSiteHeroSettingToConfig(heroSettingValue, pages["hero"]);
     }
 
     if (servicesRes.data && servicesRes.data.length > 0) {
@@ -396,8 +401,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (slug === "company-settings" && content && typeof content === "object" && !Array.isArray(content)) {
-    const sanitizedSettings = { ...(content as Record<string, unknown>) };
-    delete sanitizedSettings.superAdminEmail;
+    const sanitizedSettings = sanitizePublicSettings(content) as Record<string, unknown>;
     await auth.supabase
       .from("cms_site_settings")
       .upsert(
@@ -405,6 +409,29 @@ export async function POST(request: NextRequest) {
           key: "company_settings",
           value: sanitizedSettings,
           description: "Platform public company settings managed by Super Admin",
+          updated_by: auth.ctx.user.id,
+        },
+        { onConflict: "key" },
+      );
+  }
+
+  if (slug === "hero" && content && typeof content === "object" && !Array.isArray(content)) {
+    const h = content as Record<string, unknown>;
+    await auth.supabase
+      .from("cms_site_settings")
+      .upsert(
+        {
+          key: "hero_content",
+          value: {
+            badge_text: h.badgeText || "",
+            title: h.primaryTitle || "",
+            lead: h.leadParagraph || h.subTitle || "",
+            primary_cta_label: h.primaryCtaLabel || h.primaryCtaText || "",
+            primary_cta_url: h.primaryCtaUrl || "/contact",
+            secondary_cta_label: h.secondaryCtaLabel || h.secondaryCtaText || "",
+            secondary_cta_url: h.secondaryCtaUrl || "/portfolio",
+          },
+          description: "Main homepage Hero section copy and action URLs",
           updated_by: auth.ctx.user.id,
         },
         { onConflict: "key" },

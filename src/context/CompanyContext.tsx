@@ -185,6 +185,7 @@ interface CompanyContextType {
   deleteIndustry: (id: string) => void;
 
   cmsHydrated: boolean;
+  applyPublicSnapshot: (cloudData: Record<string, unknown>) => void;
 
   leads: LeadItem[];
   submitLead: (lead: Omit<LeadItem, 'id' | 'status' | 'submittedAt'>) => void;
@@ -397,34 +398,12 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
   const [files, setFilesState] = useState<FileAsset[]>(initialFiles);
   const [aboutContent, setAboutContentState] = useState<AboutContentConfig>(initialAboutContent);
 
-  // Client hydration sync: load non-operational public CMS cache after mount and purge legacy operational/auth keys
+  // Client hydration sync: load theme preference and purge legacy operational/auth keys (public CMS hydrates strictly from Supabase DB)
   useEffect(() => {
     try {
       companyStorageService.clearLegacyAuthStorage();
       const savedTheme = companyStorageService.getTheme();
       if (savedTheme) setTheme(savedTheme);
-      const savedSettings = companyStorageService.getSettings();
-      if (savedSettings) setSettingsState(savedSettings);
-      const savedAnnouncement = companyStorageService.getAnnouncement();
-      if (savedAnnouncement) setAnnouncementState(savedAnnouncement);
-      const savedHero = companyStorageService.getHero();
-      if (savedHero) setHeroState(savedHero);
-      const savedHeroSlides = companyStorageService.getHeroSlides();
-      if (savedHeroSlides && savedHeroSlides.length > 0) setHeroSlides(savedHeroSlides);
-      const savedMegaMenu = companyStorageService.getMegaMenu();
-      if (savedMegaMenu && savedMegaMenu.length > 0) setMegaMenuState(savedMegaMenu);
-      const savedServices = companyStorageService.getServices();
-      if (savedServices && savedServices.length > 0) setServicesState(savedServices);
-      const savedCaseStudies = companyStorageService.getCaseStudies();
-      if (savedCaseStudies && savedCaseStudies.length > 0) setCaseStudiesState(savedCaseStudies);
-      const savedVerifications = companyStorageService.getVerifications();
-      if (savedVerifications && savedVerifications.length > 0) setVerificationsState(savedVerifications);
-      const savedTestimonials = companyStorageService.getTestimonials();
-      if (savedTestimonials && savedTestimonials.length > 0) setTestimonialsState(savedTestimonials);
-      const savedTechStack = companyStorageService.getTechStack();
-      if (savedTechStack && savedTechStack.length > 0) setTechStackState(savedTechStack);
-      const savedAbout = companyStorageService.getAboutContent();
-      if (savedAbout) setAboutContentState(savedAbout);
     } catch (e) {
       console.warn('Storage sync skipped during client bootstrap:', e);
     }
@@ -561,6 +540,53 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const applyPublicSnapshot = React.useCallback((cloudData: Record<string, any>) => {
+    if (!cloudData || typeof cloudData !== 'object') return;
+    if (cloudData['company-settings'] && !cloudData['company-settings'].seeded) {
+      setSettingsState(prev => ({ ...prev, ...cloudData['company-settings'] }));
+    }
+    if (cloudData['about-content'] && !cloudData['about-content'].seeded) {
+      setAboutContentState(prev => ({ ...prev, ...cloudData['about-content'] }));
+    }
+    if (cloudData['hero'] && !cloudData['hero'].seeded) {
+      setHeroState(cloudData['hero']);
+    }
+    if (Array.isArray(cloudData['hero-slides'])) {
+      setHeroSlides(cloudData['hero-slides']);
+    }
+    if (Array.isArray(cloudData['services'])) {
+      setServicesState(cloudData['services']);
+    }
+    if (Array.isArray(cloudData['case-studies'])) {
+      setCaseStudiesState(cloudData['case-studies']);
+    }
+    if (Array.isArray(cloudData['tech-stack'])) {
+      setTechStackState(cloudData['tech-stack']);
+    }
+    if (Array.isArray(cloudData['process-steps'])) {
+      setProcessStepsState(cloudData['process-steps']);
+    }
+    if (Array.isArray(cloudData['faqs'])) {
+      setFaqsState(cloudData['faqs']);
+    }
+    if (Array.isArray(cloudData['industries'])) {
+      setIndustriesState(cloudData['industries']);
+    }
+    if (Array.isArray(cloudData['testimonials'])) {
+      setTestimonialsState(cloudData['testimonials']);
+    }
+    if (Array.isArray(cloudData['verifications'])) {
+      setVerificationsState(cloudData['verifications']);
+    }
+    if (cloudData['announcement'] && !cloudData['announcement'].seeded) {
+      setAnnouncementState(cloudData['announcement']);
+    }
+    if (Array.isArray(cloudData['megamenu'])) {
+      setMegaMenuState(cloudData['megamenu']);
+    }
+    setCmsHydrated(true);
+  }, []);
+
   // Real-Time Supabase Cloud Database Hydration & Multi-Device Sync
   useEffect(() => {
     let disposed = false;
@@ -570,60 +596,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       try {
         const cloudData = await supabaseStorageService.fetchAllModulesFromCloud();
         if (disposed) return;
-        
-        if (cloudData['company-settings'] && !cloudData['company-settings'].seeded) {
-          setSettingsState(prev => ({ ...prev, ...cloudData['company-settings'] }));
-          companyStorageService.saveSettings(cloudData['company-settings']);
-        }
-        if (cloudData['about-content'] && !cloudData['about-content'].seeded) {
-          setAboutContentState(prev => ({ ...prev, ...cloudData['about-content'] }));
-          companyStorageService.saveAboutContent(cloudData['about-content']);
-        }
-        if (cloudData['hero'] && !cloudData['hero'].seeded) {
-          setHeroState(cloudData['hero']);
-          companyStorageService.saveHero(cloudData['hero']);
-        }
-        if (Array.isArray(cloudData['hero-slides'])) {
-          setHeroSlides(cloudData['hero-slides']);
-          companyStorageService.saveHeroSlides(cloudData['hero-slides']);
-        }
-        if (Array.isArray(cloudData['services'])) {
-          setServicesState(cloudData['services']);
-          companyStorageService.saveServices(cloudData['services']);
-        }
-        if (Array.isArray(cloudData['case-studies'])) {
-          setCaseStudiesState(cloudData['case-studies']);
-          companyStorageService.saveCaseStudies(cloudData['case-studies']);
-        }
-        if (Array.isArray(cloudData['tech-stack'])) {
-          setTechStackState(cloudData['tech-stack']);
-          companyStorageService.saveTechStack(cloudData['tech-stack']);
-        }
-        if (Array.isArray(cloudData['process-steps'])) {
-          setProcessStepsState(cloudData['process-steps']);
-        }
-        if (Array.isArray(cloudData['faqs'])) {
-          setFaqsState(cloudData['faqs']);
-        }
-        if (Array.isArray(cloudData['industries'])) {
-          setIndustriesState(cloudData['industries']);
-        }
-        if (Array.isArray(cloudData['testimonials'])) {
-          setTestimonialsState(cloudData['testimonials']);
-          companyStorageService.saveTestimonials(cloudData['testimonials']);
-        }
-        if (Array.isArray(cloudData['verifications'])) {
-          setVerificationsState(cloudData['verifications']);
-          companyStorageService.saveVerifications(cloudData['verifications']);
-        }
-        if (cloudData['announcement'] && !cloudData['announcement'].seeded) {
-          setAnnouncementState(cloudData['announcement']);
-          companyStorageService.saveAnnouncement(cloudData['announcement']);
-        }
-        if (Array.isArray(cloudData['megamenu'])) {
-          setMegaMenuState(cloudData['megamenu']);
-          companyStorageService.saveMegaMenu(cloudData['megamenu']);
-        }
+        applyPublicSnapshot(cloudData);
       } catch (err) {
         console.warn('[CompanyContext] Supabase cloud hydration fallback:', err);
       } finally {
@@ -632,61 +605,41 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
 
       if (disposed) return;
 
-      // Realtime listener for public CMS modules across devices
-      unsubscribe = supabaseStorageService.subscribeToCloudChanges((slug, content) => {
-        if (!content) return;
-        switch (slug) {
-          case 'company-settings':
-            setSettingsState(prev => ({ ...prev, ...content }));
-            companyStorageService.saveSettings(content);
-            break;
-          case 'about-content':
-            setAboutContentState(prev => ({ ...prev, ...content }));
-            companyStorageService.saveAboutContent(content);
-            break;
-          case 'hero':
-            setHeroState(content);
-            companyStorageService.saveHero(content);
-            break;
-          case 'hero-slides':
-            if (Array.isArray(content)) {
-              setHeroSlides(content);
-              companyStorageService.saveHeroSlides(content);
-            }
-            break;
-          case 'services':
-            if (Array.isArray(content)) {
-              setServicesState(content);
-              companyStorageService.saveServices(content);
-            }
-            break;
-          case 'case-studies':
-            if (Array.isArray(content)) {
-              setCaseStudiesState(content);
-              companyStorageService.saveCaseStudies(content);
-            }
-            break;
-          case 'tech-stack':
-            if (Array.isArray(content)) {
-              setTechStackState(content);
-              companyStorageService.saveTechStack(content);
-            }
-            break;
-          case 'process-steps':
-            if (Array.isArray(content)) {
-              setProcessStepsState(content);
-            }
-            break;
-          case 'faqs':
-            if (Array.isArray(content)) {
-              setFaqsState(content);
-            }
-            break;
-          case 'industries':
-            if (Array.isArray(content)) {
-              setIndustriesState(content);
-            }
-            break;
+      // Realtime listener for public CMS modules & relational tables across devices
+      unsubscribe = supabaseStorageService.subscribeToCloudChanges(
+        (slug, content) => {
+          if (!content) return;
+          switch (slug) {
+            case 'company-settings':
+              setSettingsState(prev => ({ ...prev, ...content }));
+              break;
+            case 'about-content':
+              setAboutContentState(prev => ({ ...prev, ...content }));
+              break;
+            case 'hero':
+              setHeroState(content);
+              break;
+            case 'hero-slides':
+              if (Array.isArray(content)) setHeroSlides(content);
+              break;
+            case 'services':
+              if (Array.isArray(content)) setServicesState(content);
+              break;
+            case 'case-studies':
+              if (Array.isArray(content)) setCaseStudiesState(content);
+              break;
+            case 'tech-stack':
+              if (Array.isArray(content)) setTechStackState(content);
+              break;
+            case 'process-steps':
+              if (Array.isArray(content)) setProcessStepsState(content);
+              break;
+            case 'faqs':
+              if (Array.isArray(content)) setFaqsState(content);
+              break;
+            case 'industries':
+              if (Array.isArray(content)) setIndustriesState(content);
+              break;
           case 'testimonials':
             if (Array.isArray(content)) {
               setTestimonialsState(content);
@@ -707,9 +660,13 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
             break;
           case 'announcement':
             setAnnouncementState(content);
-            companyStorageService.saveAnnouncement(content);
             break;
         }
+      },
+      () => {
+        void supabaseStorageService.fetchAllModulesFromCloud().then((fresh) => {
+          if (!disposed) applyPublicSnapshot(fresh);
+        });
       });
     };
 
@@ -719,7 +676,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
       disposed = true;
       if (unsubscribe) unsubscribe();
     };
-  }, [currentUser?.id, currentUser?.mfaLevel]);
+  }, [currentUser?.id, currentUser?.mfaLevel, applyPublicSnapshot]);
 
   const toggleTheme = () => {
     setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
@@ -2198,6 +2155,7 @@ export const CompanyProvider: React.FC<{ initialTab?: NavigationTab; children: R
         updateIndustry,
         deleteIndustry,
         cmsHydrated,
+        applyPublicSnapshot,
 
         leads,
         submitLead,

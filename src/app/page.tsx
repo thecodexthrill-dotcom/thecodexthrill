@@ -5,6 +5,7 @@ import {
   getPublishedProcessSteps,
   getPublishedServices,
 } from "@/lib/cms-public";
+import { getPublicCmsPagesSnapshot } from "@/lib/cms-public-snapshot";
 import {
   getBreadcrumbStructuredData,
   getFaqStructuredData,
@@ -12,6 +13,8 @@ import {
   getPageMetadata,
   getServiceCatalogStructuredData,
 } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   ...getPageMetadata(
@@ -26,7 +29,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [services, processSteps, faqs] = await Promise.all([
+  const [initialCms, services, processSteps, faqs] = await Promise.all([
+    getPublicCmsPagesSnapshot().catch(() => ({})),
     getPublishedServices().catch(() => []),
     getPublishedProcessSteps().catch(() => []),
     getPublishedFaqs().catch(() => []),
@@ -50,7 +54,7 @@ export default async function Page() {
           }}
         />
       ))}
-      <HomePage />
+      <HomePage initialCms={initialCms} />
     </>
   );
 }

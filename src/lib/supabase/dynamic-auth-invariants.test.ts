@@ -210,6 +210,16 @@ test("India-first SEO, WCAG 2.1 accessibility landmarks, and dynamic DB-backed d
   assert.doesNotMatch(rootPage, /Agra & Mathura/);
   assert.match(rootPage, /getHowToStructuredData/);
   assert.match(rootPage, /getServiceCatalogStructuredData/);
+  assert.match(rootPage, /getPublicCmsPagesSnapshot/);
+  assert.match(rootPage, /force-dynamic/);
+
+  const snapshotLib = read("src/lib/cms-public-snapshot.ts");
+  assert.match(snapshotLib, /hero_content/);
+  assert.match(snapshotLib, /cms_hero_slides/);
+
+  const contextSrc2 = read("src/context/CompanyContext.tsx");
+  assert.doesNotMatch(contextSrc2, /companyStorageService\.getHeroSlides\(\)/);
+  assert.doesNotMatch(contextSrc2, /companyStorageService\.getHero\(\)/);
 
   const robotsSrc = read("src/app/robots.ts");
   assert.match(robotsSrc, /PerplexityBot/);

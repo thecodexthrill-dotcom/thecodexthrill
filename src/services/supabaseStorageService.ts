@@ -103,9 +103,12 @@ export const supabaseStorageService = {
   },
 
   /**
-   * Subscribe to real-time changes on cms_pages so all devices stay synchronized
+   * Subscribe to real-time changes across cms_pages and relational CMS tables so all devices stay synchronized
    */
-  subscribeToCloudChanges(onUpdate: (slug: string, content: any) => void) {
+  subscribeToCloudChanges(
+    onUpdate: (slug: string, content: any) => void,
+    onRelationalChange?: () => void,
+  ) {
     try {
       const channelName = `public:cms_pages_realtime:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
       const channel = supabase
@@ -127,8 +130,30 @@ export const supabaseStorageService = {
               }
             }
           },
-        )
-        .subscribe();
+        );
+
+      if (onRelationalChange) {
+        for (const tableName of [
+          "cms_hero_slides",
+          "cms_site_settings",
+          "cms_services",
+          "cms_case_studies",
+          "cms_tech_stack",
+          "cms_process_steps",
+          "cms_faqs",
+          "cms_industries",
+        ]) {
+          channel.on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: tableName },
+            () => {
+              onRelationalChange();
+            },
+          );
+        }
+      }
+
+      channel.subscribe();
 
       return () => {
         void supabase.removeChannel(channel);

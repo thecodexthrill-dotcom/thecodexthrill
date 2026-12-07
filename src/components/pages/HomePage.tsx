@@ -7,7 +7,11 @@ import {
   CaseStudyItem, 
   TechStackItem, 
   TestimonialItem,
-  HeroSlide
+  HeroConfig,
+  HeroSlide,
+  ProcessStepItem,
+  FaqItem,
+  IndustryItem
 } from '@/types/company';
 import { 
   ArrowRight, 
@@ -41,18 +45,23 @@ import {
   ShoppingBag
 } from 'lucide-react';
 
-export const HomePage: React.FC = () => {
+interface HomePageProps {
+  initialCms?: Record<string, unknown>;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({ initialCms }) => {
   const { 
-    hero, 
-    heroSlides, 
-    services, 
-    caseStudies, 
-    techStack, 
-    testimonials,
-    processSteps,
-    faqs,
-    industries,
+    hero: ctxHero, 
+    heroSlides: ctxHeroSlides, 
+    services: ctxServices, 
+    caseStudies: ctxCaseStudies, 
+    techStack: ctxTechStack, 
+    testimonials: ctxTestimonials,
+    processSteps: ctxProcessSteps,
+    faqs: ctxFaqs,
+    industries: ctxIndustries,
     cmsHydrated,
+    applyPublicSnapshot,
     setCurrentTab,
     setActiveAdminTab,
     isSuperAdmin 
@@ -67,7 +76,48 @@ export const HomePage: React.FC = () => {
 
   useEffect(() => {
     setMounted(true);
+    if (initialCms && !cmsHydrated) {
+      applyPublicSnapshot(initialCms);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const hero: HeroConfig =
+    !cmsHydrated && initialCms?.['hero'] && typeof initialCms['hero'] === 'object' && !(initialCms['hero'] as Record<string, unknown>).seeded
+      ? (initialCms['hero'] as HeroConfig)
+      : ctxHero;
+  const heroSlides: HeroSlide[] =
+    !cmsHydrated && Array.isArray(initialCms?.['hero-slides'])
+      ? (initialCms['hero-slides'] as HeroSlide[])
+      : ctxHeroSlides;
+  const services: CompanyServiceItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['services'])
+      ? (initialCms['services'] as CompanyServiceItem[])
+      : ctxServices;
+  const caseStudies: CaseStudyItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['case-studies'])
+      ? (initialCms['case-studies'] as CaseStudyItem[])
+      : ctxCaseStudies;
+  const techStack: TechStackItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['tech-stack'])
+      ? (initialCms['tech-stack'] as TechStackItem[])
+      : ctxTechStack;
+  const testimonials: TestimonialItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['testimonials'])
+      ? (initialCms['testimonials'] as TestimonialItem[])
+      : ctxTestimonials;
+  const processSteps: ProcessStepItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['process-steps'])
+      ? (initialCms['process-steps'] as ProcessStepItem[])
+      : ctxProcessSteps;
+  const faqs: FaqItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['faqs'])
+      ? (initialCms['faqs'] as FaqItem[])
+      : ctxFaqs;
+  const industries: IndustryItem[] =
+    !cmsHydrated && Array.isArray(initialCms?.['industries'])
+      ? (initialCms['industries'] as IndustryItem[])
+      : ctxIndustries;
 
   const rawSlides: HeroSlide[] = [...(heroSlides || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const publishedSlides = rawSlides.filter(s => s.status === 'published');

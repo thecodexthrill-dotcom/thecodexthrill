@@ -17,7 +17,6 @@ import { ContactPage } from '@/components/pages/ContactPage';
 import { AdminPage } from '@/components/pages/AdminPage';
 import { PortalPage } from '@/components/pages/PortalPage';
 import { LoginPage } from '@/components/pages/LoginPage';
-import { CareersPage } from '@/components/pages/CareersPage';
 import { NavigationTab } from '@/types/company';
 
 interface TheCodexThrillAppProps {
@@ -124,7 +123,7 @@ const AppContent: React.FC<{ forcedTab?: NavigationTab; children?: React.ReactNo
       </a>
       {!isDashboardEnvironment && <Navbar />}
       
-      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full flex flex-col focus:outline-none">
         {renderActiveTab()}
       </main>
 

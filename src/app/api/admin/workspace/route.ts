@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { mapSiteHeroSettingToConfig } from "@/lib/cms-public-snapshot";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminApiContext } from "@/lib/supabase/api-auth";
 import { initialVerificationRecords } from "@/data/companyInitialData";
@@ -501,20 +502,35 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     isFeatured: Boolean(row.featured),
   }));
 
-  const services: CompanyServiceItem[] = (servicesRes.data ?? []).map((row) => ({
-    id: row.id,
-    title: row.title,
-    slug: row.slug,
-    icon: row.icon_name || "Code2",
-    category: "Enterprise Engineering",
-    shortDesc: row.short_description,
-    fullDesc: row.full_description,
-    features: Array.isArray(row.features) ? row.features : [],
-    techStack: [],
-    startingPrice: row.pricing_overview || "$10,000+",
-    turnaroundTime: "4-8 Weeks",
-    isPopular: Number(row.sort_order ?? 0) === 0,
-  }));
+  const services: CompanyServiceItem[] =
+    servicesRes.data && servicesRes.data.length > 0
+      ? servicesRes.data.map((row) => ({
+          id: row.id,
+          title: row.title,
+          slug: row.slug,
+          icon: row.icon_name || "Code2",
+          category: "Enterprise Engineering",
+          shortDesc: row.short_description,
+          fullDesc: row.full_description,
+          features: Array.isArray(row.features) ? row.features : [],
+          techStack: [],
+          startingPrice: row.pricing_overview || "$10,000+",
+          turnaroundTime: "4-8 Weeks",
+          isPopular: Number(row.sort_order ?? 0) === 0,
+        }))
+      : (() => {
+          const pagesServicesRow = (cmsPagesRes.data ?? []).find((p) => p.slug === "services");
+          if (!pagesServicesRow) return [];
+          try {
+            const parsed =
+              typeof pagesServicesRow.content === "string"
+                ? JSON.parse(pagesServicesRow.content)
+                : pagesServicesRow.content;
+            return Array.isArray(parsed) ? (parsed as CompanyServiceItem[]) : [];
+          } catch {
+            return [];
+          }
+        })();
 
   const heroSlides: HeroSlide[] = (slidesRes.data ?? []).map((row) => ({
     id: row.id,
@@ -610,6 +626,9 @@ async function fetchFullWorkspaceData(actorUserId: string) {
     if (setting.key && setting.value && typeof setting.value === "object") {
       siteSettingsMap[setting.key] = setting.value as Record<string, unknown>;
     }
+  }
+  if (siteSettingsMap["hero_content"] || cmsModules["hero"]) {
+    cmsModules["hero"] = mapSiteHeroSettingToConfig(siteSettingsMap["hero_content"], cmsModules["hero"]);
   }
 
   // Real calculated telemetry (zero hardcoded SLA/latency numbers)
